@@ -65,7 +65,7 @@ jobs:
     steps:
       - name: Energy Estimation - Initialize
         if: ${{matrix.os == 'ubuntu-latest'}}
-        uses: green-coding-solutions/eco-ci-energy-estimation@v5
+        uses: green-coding-solutions/eco-ci-energy-estimation@v6
         with:
           task: start-measurement
           project: ${{ secrets.CARBONDB_PROJECT_UUID }}
@@ -127,7 +127,7 @@ jobs:
 
       - name: Energy Estimation - Measure Tests Setup
         if: ${{matrix.os == 'ubuntu-latest'}}
-        uses: green-coding-solutions/eco-ci-energy-estimation@v5
+        uses: green-coding-solutions/eco-ci-energy-estimation@v6
         with:
           task: get-measurement
           label: 'setup all-free'
@@ -189,7 +189,7 @@ jobs:
 
       - name: Energy Estimation - Measure Tests Exec
         if: ${{matrix.os == 'ubuntu-latest'}}
-        uses: green-coding-solutions/eco-ci-energy-estimation@v5
+        uses: green-coding-solutions/eco-ci-energy-estimation@v6
         with:
           task: get-measurement
           label: 'pytest all-free'
@@ -204,7 +204,7 @@ jobs:
 
       - name: Energy Estimation - Show Results
         if: ${{matrix.os == 'ubuntu-latest'}}
-        uses: green-coding-solutions/eco-ci-energy-estimation@v5
+        uses: green-coding-solutions/eco-ci-energy-estimation@v6
         with:
           task: display-results
         continue-on-error: true
