@@ -19,6 +19,13 @@ except ModuleNotFoundError:
     with_gsw = False
 
 
+def _pres_axis(ds: xr.Dataset, da: str) -> str:
+    """Pressure axis used to interpolate a variable"""
+    if da.endswith("_ADJUSTED") and "PRES_ADJUSTED" in ds and not np.isnan(ds["PRES_ADJUSTED"]).all():
+        return "PRES_ADJUSTED"
+    return "PRES"
+
+
 def _median_filter(x: np.ndarray, y: np.ndarray) -> np.ndarray:
     """Wong et al.(2026) median filter. 
     Used to filter out isolated spikes in CHLA, CHLA_FLUORESCENCE and BBP700 data.
@@ -45,7 +52,7 @@ def _median_filter(x: np.ndarray, y: np.ndarray) -> np.ndarray:
     return y_filtered
 
 
-def _mrst_pchip_ts(this_dsp: xr.Dataset, datavars: list, axis: str, keep_sa_ct: bool = False) -> xr.Dataset:
+def _mrst_pchip_ts(this_dsp: xr.Dataset, datavars: list, keep_sa_ct: bool = False) -> xr.Dataset:
     """Interpolate TEMP/PSAL following Barker and McDougall (2020).
       
     TEMP/PSAL are converted to Conservative Temperature/Absolute Salinity, interpolated then 
@@ -54,21 +61,22 @@ def _mrst_pchip_ts(this_dsp: xr.Dataset, datavars: list, axis: str, keep_sa_ct: 
     # Create a dataset that will hold interpolation results
     ds_ts = xr.Dataset()
     # Save some keyword arguments for the interpolation functions
-    kwargs = dict(z_dim="N_LEVELS", z_regridded_dim="Z_LEVELS", output_dim=f"{axis}_INTERPOLATED")
+    kwargs = dict(z_dim="N_LEVELS", z_regridded_dim="Z_LEVELS", output_dim="PRES_INTERPOLATED")
       
     for suffix in ["", "_ADJUSTED"]:
         temp, psal = f"TEMP{suffix}", f"PSAL{suffix}"
         if temp in datavars and psal in datavars:
             # this_dsp.teos10(['SA', 'CT'], inplace=True) -> not adapted to ADJUSTED variables
             # so computing it all here.
-            pres, lon, lat = this_dsp[axis], this_dsp["LONGITUDE"], this_dsp["LATITUDE"]
+            pres = this_dsp[_pres_axis(this_dsp, temp)]  # Get pressure axis used to interpolate
+            lon, lat = this_dsp["LONGITUDE"], this_dsp["LATITUDE"]
             sa = xr.apply_ufunc(gsw.SA_from_SP, this_dsp[psal], pres, lon, lat, dask="allowed")
             ct = xr.apply_ufunc(gsw.CT_from_t, sa, this_dsp[temp], pres, dask="allowed")
               
             sa_i, ct_i = mrst_pchip_interpolation_remap(pres, sa, ct, this_dsp["Z_LEVELS"], **kwargs)
               
             # Convert SA and CT back to S and T at the standard pressure levels
-            pres_i = sa_i[f"{axis}_INTERPOLATED"]
+            pres_i = sa_i["PRES_INTERPOLATED"]
             ds_ts[psal] = xr.apply_ufunc(gsw.SP_from_SA, sa_i, pres_i, lon, lat, dask="allowed")
             ds_ts[temp] = xr.apply_ufunc(gsw.t_from_CT, sa_i, ct_i, pres_i, dask="allowed")
               
@@ -182,7 +190,6 @@ class Interpolator(ArgoAccessorExtension):
 
     def __call__(self,
                  levels: list[list, np.array, str] = "EasyOneArgoLite",
-                 axis: str = "PRES",
                  keep_sa_ct: bool = False):
         """Interpolate measurements to standard pressure levels following Wong et al. (2026).
         
@@ -206,9 +213,6 @@ class Interpolator(ArgoAccessorExtension):
 
             See Notes for details.
 
-        axis: str, default: ``PRES``
-            The dataset variable to use as pressure axis. This can be ``PRES`` or ``PRES_ADJUSTED``.
-
         keep_sa_ct: bool, default: False
             If True, also return the interpolated absolute salinity (``SA``) and conservative temperature (``CT``)
             used by the MRST-PCHIP method.
@@ -223,7 +227,19 @@ class Interpolator(ArgoAccessorExtension):
 
         - ``EasyOneArgoLite``: 107 vertical levels from 2dbar to 6000 decibar following Wong et al. (2026)
 
-        Only the interpolation part of Wong et al. (2026) is applied (no data mode and QC selection pre-interpolation)
+        Only the interpolation part of Wong et al. (2026) is applied (no data mode and QC selection pre-interpolation).
+        
+        Each variable is interpolated on its own pressure axis:
+
+          - ``PRES`` for raw variables,
+          - ``PRES_ADJUSTED`` for ``*_ADJUSTED`` variables, if ``PRES_ADJUSTED`` exists and is not all NaN
+            in the dataset. Otherwise ``PRES`` is used, e.g. a dataset with ``DOXY_ADJUSTED`` (data mode 'A')
+            but no adjusted CTD data (data mode 'R'). 
+            
+        The pressure axis used is stored in the ``pressure_axis_for_interpolation`` attribute of each interpolated variable.
+        Note that the pressure axis is chosen once for the whole dataset, not per profile: if some profiles
+        have ``PRES_ADJUSTED`` and others don't, ``*_ADJUSTED`` variables are interpolated on ``PRES_ADJUSTED``
+        and profiles without ``PRES_ADJUSTED`` will not be interpolated.
 
         References
         ----------
@@ -237,9 +253,6 @@ class Interpolator(ArgoAccessorExtension):
 
         # Check gsw installation and version
         _check_gsw()
-
-        if axis not in ["PRES", "PRES_ADJUSTED"]:
-            raise ValueError("'axis' option must be 'PRES' or 'PRES_ADJUSTED'")
 
         if isinstance(levels, str):
             std_lev = StandardLevels.from_product(levels)
@@ -263,21 +276,22 @@ class Interpolator(ArgoAccessorExtension):
         datavars, coords, solovars = read_da_list(this_dsp)
 
         # Save some keyword arguments for the interpolation functions
-        kwargs = dict(z_dim="N_LEVELS", z_regridded_dim="Z_LEVELS", output_dim=f"{axis}_INTERPOLATED")
+        kwargs = dict(z_dim="N_LEVELS", z_regridded_dim="Z_LEVELS", output_dim="PRES_INTERPOLATED")
 
         # T/S: MRST-PCHIP method following Barker and McDougall (2020)
-        ds_out = _mrst_pchip_ts(this_dsp, datavars, axis, keep_sa_ct=keep_sa_ct)
+        ds_out = _mrst_pchip_ts(this_dsp, datavars, keep_sa_ct=keep_sa_ct)
 
         # Other parameters
         for da in datavars:
             param = da.removesuffix("_ADJUSTED")
+            pres = this_dsp[_pres_axis(this_dsp, da)]
 
             if da in ds_out:
                 continue
 
             elif param in ['PRES', 'DOXY', 'NITRATE', 'PH_IN_SITU_TOTAL']:
                 ds_out[da] = linear_interpolation_remap(
-                    this_dsp[axis], this_dsp[da], this_dsp["Z_LEVELS"], **kwargs
+                    pres, this_dsp[da], this_dsp["Z_LEVELS"], **kwargs
                 )
 
             elif param in ['DOWN_IRRADIANCE380', 'DOWN_IRRADIANCE412', 'DOWN_IRRADIANCE443',
@@ -285,7 +299,7 @@ class Interpolator(ArgoAccessorExtension):
                 log_da = np.log(this_dsp[da].where(this_dsp[da] > 0)) # log transformation, only for positive values
                 # Any NaN remaining in log_da will be discarded in linear_interpolation_remap
                 ds_out[da] = linear_interpolation_remap(
-                    this_dsp[axis],
+                    pres,
                     log_da,
                     this_dsp["Z_LEVELS"],
                     **kwargs
@@ -296,7 +310,7 @@ class Interpolator(ArgoAccessorExtension):
                 # Median filter to remove spikes, profile by profile
                 filtered_da = xr.apply_ufunc(
                     _median_filter,
-                    this_dsp[axis],
+                    pres,
                     this_dsp[da],
                     input_core_dims=[["N_LEVELS"], ["N_LEVELS"]],
                     output_core_dims=[["N_LEVELS"]],
@@ -306,7 +320,7 @@ class Interpolator(ArgoAccessorExtension):
                   )
                 # Any NaN remaining in filtered_da will be discarded in linear_interpolation_remap
                 ds_out[da] = linear_interpolation_remap(
-                    this_dsp[axis],
+                    pres,
                     filtered_da,
                     this_dsp["Z_LEVELS"],
                     **kwargs
@@ -316,15 +330,15 @@ class Interpolator(ArgoAccessorExtension):
                 continue  # Skip variables that are not in the list of parameters to interpolate
 
         for da in ds_out.data_vars:
-            if da not in this_dsp:
-                continue  # SA/CT are not in this_dsp but their attributes are already set
-            ds_out[da].attrs = this_dsp[da].attrs  # Preserve attributes
-            if "long_name" in ds_out[da].attrs:
-                ds_out[da].attrs["long_name"] = f"Interpolated {ds_out[da].attrs['long_name']}"
+            if da in this_dsp:  # SA/CT are not in this_dsp but their attributes are already set
+                ds_out[da].attrs = this_dsp[da].attrs.copy()  # Preserve attributes
+                if "long_name" in ds_out[da].attrs:
+                    ds_out[da].attrs["long_name"] = f"Interpolated {ds_out[da].attrs['long_name']}"
+            ds_out[da].attrs["pressure_axis_for_interpolation"] = _pres_axis(this_dsp, da)    
 
-        ds_out[f"{axis}_INTERPOLATED"].attrs = this_dsp[axis].attrs
-        if "long_name" in ds_out[f"{axis}_INTERPOLATED"].attrs:
-            ds_out[f"{axis}_INTERPOLATED"].attrs["long_name"] = f"Standard {axis} levels"
+        ds_out["PRES_INTERPOLATED"].attrs = this_dsp["PRES"].attrs.copy()
+        if "long_name" in ds_out["PRES_INTERPOLATED"].attrs:
+            ds_out["PRES_INTERPOLATED"].attrs["long_name"] = "Standard pressure levels"
 
         for sv in solovars:
             ds_out[sv] = this_dsp[sv]
@@ -337,7 +351,7 @@ class Interpolator(ArgoAccessorExtension):
         ds_out = ds_out.argo.cast_types()
         ds_out.attrs = self._argo.attrs.copy()  # Preserve original attributes
         ds_out.argo.add_history(
-            f"Interpolated on standard {axis} levels following the interpolation specifications from Wong et al. (2026) (see Argopy documentation for details)"
+            "Interpolated on standard pressure levels following the interpolation specifications from Wong et al. (2026) (see Argopy documentation for details)"
             )
 
         return ds_out
@@ -345,7 +359,6 @@ class Interpolator(ArgoAccessorExtension):
     def spl(
         self,
         levels: list[list, np.array, str] = "EasyOneArgoLite",
-        axis: str = "PRES",
         method: Literal["mrst-pchip", "pchip", "linear"] = "mrst-pchip",
         keep_sa_ct: bool = False
     ):
@@ -361,9 +374,6 @@ class Interpolator(ArgoAccessorExtension):
             - ``EasyOneArgoLite`` (default)
 
             See Notes for details.
-
-        axis: str, default: ``PRES``
-            The dataset variable to use as pressure axis. This can be ``PRES`` or ``PRES_ADJUSTED``.
 
         method: str, LiteralString['mrst-pchip', 'pchip', 'linear'], default='mrst-pchip'
             Available interpolation methods:
@@ -406,6 +416,18 @@ class Interpolator(ArgoAccessorExtension):
         - ``MOAA``
         - ``CORA5``
 
+        Each variable is interpolated on its own pressure axis:
+        
+        - ``PRES`` for raw variables,
+        - ``PRES_ADJUSTED`` for ``*_ADJUSTED`` variables, if ``PRES_ADJUSTED`` exists and is not all NaN
+        in the dataset. Otherwise ``PRES`` is used, e.g. a dataset with ``DOXY_ADJUSTED`` (data mode 'A')
+          but no adjusted CTD data (data mode 'R'). 
+        
+        The pressure axis used is stored in the ``pressure_axis_for_interpolation`` attribute of each interpolated variable.
+        Note that the pressure axis is chosen once for the whole dataset, not per profile: if some profiles
+        have ``PRES_ADJUSTED`` and others don't, ``*_ADJUSTED`` variables are interpolated on ``PRES_ADJUSTED``
+        and profiles without ``PRES_ADJUSTED`` will not be interpolated.
+
         References
         ----------
         Barker, P. M., and T. J. McDougall, 2020: Two Interpolation Methods Using Multiply-Rotated
@@ -415,9 +437,6 @@ class Interpolator(ArgoAccessorExtension):
         Wong Annie, Rannou Jean-Philippe, Carval Thierry, Fontaine Laure, Schmechtig Catherine, Bittig Henry (2026). EasyOneArgo data product specification. Ifremer. https://doi.org/10.13155/107206.
 
         """
-        if axis not in ["PRES", "PRES_ADJUSTED"]:
-            raise ValueError("'axis' option must be 'PRES' or 'PRES_ADJUSTED'")
-
         if isinstance(levels, str):
             std_lev = StandardLevels.from_product(levels)
         elif (type(levels) is np.ndarray) | (type(levels) is list):
@@ -442,70 +461,64 @@ class Interpolator(ArgoAccessorExtension):
         # Get some lists of xr.DataArray:
         datavars, coords, solovars = read_da_list(this_dsp)
 
-        # Create a dataset that will hold interpolation results:
-        ds_out = xr.Dataset()
+        # Save some keyword arguments for the interpolation functions
+        kwargs = dict(z_dim="N_LEVELS", z_regridded_dim="Z_LEVELS", output_dim="PRES_INTERPOLATED")
 
         if method == "linear":
             # Profile parameters are linearly interpolated, one after the other
-
+            ds_out = xr.Dataset()
             for da in datavars:
+                pres = this_dsp[_pres_axis(this_dsp, da)]
                 ds_out[da] = linear_interpolation_remap(
-                    this_dsp[axis],
+                    pres,
                     this_dsp[da],
                     this_dsp["Z_LEVELS"],
-                    z_dim="N_LEVELS",
-                    z_regridded_dim="Z_LEVELS",
-                    output_dim=f"{axis}_INTERPOLATED",
+                    **kwargs
                 )
-                ds_out[da].attrs = this_dsp[da].attrs  # Preserve attributes
-                if "long_name" in ds_out[da].attrs:
-                    ds_out[da].attrs["long_name"] = f"Interpolated {ds_out[da].attrs['long_name']}"
 
         elif method == "pchip":
             # Profile parameters are interpolated with pchip, one after the other
-
+            ds_out = xr.Dataset()
             for da in datavars:
+                pres = this_dsp[_pres_axis(this_dsp, da)]
                 ds_out[da] = pchip_interpolation_remap(
-                    this_dsp[axis],
+                    pres,
                     this_dsp[da],
                     this_dsp["Z_LEVELS"],
-                    z_dim="N_LEVELS",
-                    z_regridded_dim="Z_LEVELS",
-                    output_dim=f"{axis}_INTERPOLATED"
+                    **kwargs
                 )
-                ds_out[da].attrs = this_dsp[da].attrs  # Preserve attributes
-                if "long_name" in ds_out[da].attrs:
-                    ds_out[da].attrs["long_name"] = f"Interpolated {ds_out[da].attrs['long_name']}"
 
         elif method == "mrst-pchip":
             # Check gsw installation and version
             _check_gsw()
             # T/S: MRST-PCHIP method following Barker and McDougall (2020)
             # For all other parameters, the interpolation uses PCHIP, one after the other
-            ds_out = _mrst_pchip_ts(this_dsp, datavars, axis, keep_sa_ct=keep_sa_ct)
-
+            ds_out = _mrst_pchip_ts(this_dsp, datavars, keep_sa_ct=keep_sa_ct)
             for da in datavars:
+                pres = this_dsp[_pres_axis(this_dsp, da)]
                 if da not in ds_out:
                     ds_out[da] = pchip_interpolation_remap(
-                        this_dsp[axis],
+                        pres,
                         this_dsp[da],
                         this_dsp["Z_LEVELS"],
-                        z_dim="N_LEVELS",
-                        z_regridded_dim="Z_LEVELS",
-                        output_dim=f"{axis}_INTERPOLATED"
+                        **kwargs
                     )
-                ds_out[da].attrs = this_dsp[da].attrs  # Preserve attributes
-                if "long_name" in ds_out[da].attrs:
-                    ds_out[da].attrs["long_name"] = f"Interpolated {ds_out[da].attrs['long_name']}"
 
         else:
             raise ValueError(
                 f"Invalid interpolation method '{method}'. Must be one of: 'mrst-pchip', 'pchip', 'linear'."
             )
 
-        ds_out[f"{axis}_INTERPOLATED"].attrs = this_dsp[axis].attrs
-        if "long_name" in ds_out[f"{axis}_INTERPOLATED"].attrs:
-            ds_out[f"{axis}_INTERPOLATED"].attrs["long_name"] = f"Standard {axis} levels"
+        for da in ds_out.data_vars:
+            if da in this_dsp:  # SA/CT are not in this_dsp but their attributes are already set
+                ds_out[da].attrs = this_dsp[da].attrs.copy()  # Preserve attributes
+                if "long_name" in ds_out[da].attrs: 
+                    ds_out[da].attrs["long_name"] = f"Interpolated {ds_out[da].attrs['long_name']}"
+            ds_out[da].attrs["pressure_axis_for_interpolation"] = _pres_axis(this_dsp, da)
+
+        ds_out["PRES_INTERPOLATED"].attrs = this_dsp["PRES"].attrs.copy()
+        if "long_name" in ds_out["PRES_INTERPOLATED"].attrs:
+            ds_out["PRES_INTERPOLATED"].attrs["long_name"] = "Standard pressure levels"
 
         for sv in solovars:
             ds_out[sv] = this_dsp[sv]
@@ -517,6 +530,6 @@ class Interpolator(ArgoAccessorExtension):
         ds_out = ds_out[np.sort(ds_out.data_vars)]
         ds_out = ds_out.argo.cast_types()
         ds_out.attrs = self._argo.attrs.copy()  # Preserve original attributes
-        ds_out.argo.add_history(f"Interpolated on standard {axis} levels with the '{method}' method (see Argopy documentation for details)")
+        ds_out.argo.add_history(f"Interpolated on standard pressure levels with the '{method}' method (see Argopy documentation for details)")
 
         return ds_out
