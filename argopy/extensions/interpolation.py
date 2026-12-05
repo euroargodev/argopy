@@ -41,13 +41,16 @@ def _median_filter(x: np.ndarray, y: np.ndarray) -> np.ndarray:
     # Keep only valid values for x (pressure) and y (parameter to filter)
     mask = ~np.isnan(x) & ~np.isnan(y)
     y_filtered = y.copy()
-    if np.count_nonzero(mask) < 2:
+    if np.count_nonzero(mask) < 2:  # PROF_RES needs at least 2 points
         return y_filtered
-    xv, yv = x[mask], y[mask]
+    xv = x[mask]
+    yv = y[mask]
 
     prof_res = np.median(np.diff(xv))
-    w = 5 if prof_res >= 3 else (7 if prof_res > 1 else 11) # window size
-    h = int((w - 1) / 2) # half window size
+    w = 5 if prof_res >= 3 else (7 if prof_res > 1 else 11)  # window size
+    if yv.size < w:  # Not enough points to apply the median filter
+        return y_filtered
+    h = int((w - 1) / 2)  # half window size
     y_filtered[mask] = np.array([np.median(yv[max(0, i - h): i + h + 1]) for i in range(yv.size)])
     return y_filtered
 
@@ -56,7 +59,7 @@ def _mrst_pchip_ts(this_dsp: xr.Dataset, datavars: list, keep_sa_ct: bool = Fals
     """Interpolate TEMP/PSAL following Barker and McDougall (2020).
       
     TEMP/PSAL are converted to Conservative Temperature/Absolute Salinity, interpolated then 
-    converted back to T/S at the standard pressure levels.
+    converted back to TEMP/PSAL at the standard pressure levels.
     """
     # Create a dataset that will hold interpolation results
     ds_ts = xr.Dataset()
@@ -225,7 +228,7 @@ class Interpolator(ArgoAccessorExtension):
         -----
         Pre-defined standard pressure levels are available for:
 
-        - ``EasyOneArgoLite``: 107 vertical levels from 2dbar to 6000 decibar following Wong et al. (2026)
+        - ``EasyOneArgoLite``: 107 vertical levels from 2 dbar to 6000 dbar following Wong et al. (2026)
 
         Only the interpolation part of Wong et al. (2026) is applied (no data mode and QC selection pre-interpolation).
         
@@ -239,7 +242,7 @@ class Interpolator(ArgoAccessorExtension):
         The pressure axis used is stored in the ``pressure_axis_for_interpolation`` attribute of each interpolated variable.
         Note that the pressure axis is chosen once for the whole dataset, not per profile: if some profiles
         have ``PRES_ADJUSTED`` and others don't, ``*_ADJUSTED`` variables are interpolated on ``PRES_ADJUSTED``
-        and profiles without ``PRES_ADJUSTED`` will not be interpolated.
+        and profiles without ``PRES_ADJUSTED`` will not be interpolated (because there are no pressure values, only NaN).
 
         References
         ----------
@@ -426,7 +429,8 @@ class Interpolator(ArgoAccessorExtension):
         The pressure axis used is stored in the ``pressure_axis_for_interpolation`` attribute of each interpolated variable.
         Note that the pressure axis is chosen once for the whole dataset, not per profile: if some profiles
         have ``PRES_ADJUSTED`` and others don't, ``*_ADJUSTED`` variables are interpolated on ``PRES_ADJUSTED``
-        and profiles without ``PRES_ADJUSTED`` will not be interpolated.
+        and profiles without ``PRES_ADJUSTED`` will not be interpolated (because there are no pressure values, only NaN).
+    
 
         References
         ----------
@@ -477,6 +481,7 @@ class Interpolator(ArgoAccessorExtension):
                 )
 
         elif method == "pchip":
+            _check_gsw()
             # Profile parameters are interpolated with pchip, one after the other
             ds_out = xr.Dataset()
             for da in datavars:
@@ -489,7 +494,6 @@ class Interpolator(ArgoAccessorExtension):
                 )
 
         elif method == "mrst-pchip":
-            # Check gsw installation and version
             _check_gsw()
             # T/S: MRST-PCHIP method following Barker and McDougall (2020)
             # For all other parameters, the interpolation uses PCHIP, one after the other

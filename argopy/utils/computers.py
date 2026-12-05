@@ -134,7 +134,7 @@ def _linear_interp(x: np.ndarray, y: np.ndarray, xi: np.ndarray) -> np.ndarray:
     mask = np.logical_and(mask, x > 0)
 
     # Keep track if less than 5 points in the profile
-    if np.nonzero(mask)[0].shape[0] < 5:
+    if np.count_nonzero(mask) < 5:
         log.debug(Msg().points_low)
 
     # Keep track of a profile without monotonically increasing pressures
@@ -149,7 +149,8 @@ def _linear_interp(x: np.ndarray, y: np.ndarray, xi: np.ndarray) -> np.ndarray:
 
     # Remove pressure reversals
     keep = _increasing_pres_mask(x)
-    x, y = x[keep], y[keep]
+    x = x[keep]
+    y = y[keep]
 
     # At least 2 points are needed to interpolate
     if len(x) < 2:
@@ -168,7 +169,7 @@ def _linear_interp(x: np.ndarray, y: np.ndarray, xi: np.ndarray) -> np.ndarray:
     if xi.size > 1:
         lo, hi = _std_level_boxes(xi)
         # in_box[i, j] is True if observation j is in the box of level i
-        in_box = (x[np.newaxis, :] >= lo[:, np.newaxis]) & (x[np.newaxis, :] < hi[:, np.newaxis]) # used broadcasting
+        in_box = (x[np.newaxis, :] >= lo[:, np.newaxis]) & (x[np.newaxis, :] < hi[:, np.newaxis])  # used broadcasting
         no_data_in_box = ~in_box.any(axis=1)
         yi[no_data_in_box] = np.nan
 
@@ -202,7 +203,7 @@ def _pchip_interp(x: np.ndarray, y: np.ndarray, xi: np.ndarray) -> np.ndarray:
     mask = np.logical_and(mask, x > 0)
 
     # Keep track if less than 5 points in the profile
-    if np.nonzero(mask)[0].shape[0] < 5:
+    if np.count_nonzero(mask) < 5:
         log.debug(Msg().points_low)
 
     # Keep track of a profile without monotonically increasing pressures
@@ -217,7 +218,8 @@ def _pchip_interp(x: np.ndarray, y: np.ndarray, xi: np.ndarray) -> np.ndarray:
 
     # Remove pressure reversals
     keep = _increasing_pres_mask(x)
-    x, y = x[keep], y[keep]
+    x = x[keep]
+    y = y[keep]
 
     # At least 2 points are needed to interpolate
     if len(x) < 2:
@@ -229,14 +231,14 @@ def _pchip_interp(x: np.ndarray, y: np.ndarray, xi: np.ndarray) -> np.ndarray:
     # Follow Wong et al. (2026) EasyOneArgoLite specs for clean-up:
 
     # Step 1 - run interpolation
-    yi = gsw.pchip_interp(x, y, xi, axis=0) # Step 1
+    yi = gsw.pchip_interp(x, y, xi, axis=0)
 
     # Step 2 - remove interpolated/extrapolated points from step 1 where there are no original data within the "box"
     # Box of level i is [lo[i], hi[i]): lower boundary included, upper boundary excluded
     if xi.size > 1:
         lo, hi = _std_level_boxes(xi)
         # in_box[i, j] is True if observation j is in the box of level i
-        in_box = (x[np.newaxis, :] >= lo[:, np.newaxis]) & (x[np.newaxis, :] < hi[:, np.newaxis]) # used broadcasting
+        in_box = (x[np.newaxis, :] >= lo[:, np.newaxis]) & (x[np.newaxis, :] < hi[:, np.newaxis])  # used broadcasting
         no_data_in_box = ~in_box.any(axis=1)
         yi[no_data_in_box] = np.nan
 
@@ -270,7 +272,7 @@ def _mrst_pchip_interp(x: np.ndarray, sa: np.ndarray, ct: np.ndarray, xi: np.nda
     mask = np.logical_and(mask, x > 0)
 
     # Keep track if less than 5 points in the profile
-    if np.nonzero(mask)[0].shape[0] < 5:
+    if np.count_nonzero(mask) < 5:
         log.debug(Msg().points_low)
 
     # Keep track of a profile without monotonically increasing pressures
@@ -286,7 +288,9 @@ def _mrst_pchip_interp(x: np.ndarray, sa: np.ndarray, ct: np.ndarray, xi: np.nda
 
     # Remove pressure reversals
     keep = _increasing_pres_mask(x)
-    x, sa, ct = x[keep], sa[keep], ct[keep]
+    x = x[keep]
+    sa = sa[keep]
+    ct = ct[keep]
 
     # At least 2 points are needed to interpolate
     if len(x) < 2:
@@ -297,15 +301,15 @@ def _mrst_pchip_interp(x: np.ndarray, sa: np.ndarray, ct: np.ndarray, xi: np.nda
 
     # Follow Wong et al. (2026) EasyOneArgoLite specs for clean-up:
 
-    # Step 1 - run interpolation: SA, CT, p, p_i, axis=0)
-    sai, cti= gsw.sa_ct_interp(sa, ct, x, xi, axis=0) # Step 1
+    # Step 1 - run interpolation
+    sai, cti= gsw.sa_ct_interp(sa, ct, x, xi, axis=0) 
 
     # Remove interpolated/extrapolated points from step 1 where there are no original data within the "box"
     # Box of level i is [lo[i], hi[i]): lower boundary included, upper boundary excluded
     if xi.size > 1:
         lo, hi = _std_level_boxes(xi)
         # in_box[i, j] is True if observation j is in the box of level i
-        in_box = (x[np.newaxis, :] >= lo[:, np.newaxis]) & (x[np.newaxis, :] < hi[:, np.newaxis]) # used broadcasting
+        in_box = (x[np.newaxis, :] >= lo[:, np.newaxis]) & (x[np.newaxis, :] < hi[:, np.newaxis])  # used broadcasting
         no_data_in_box = ~in_box.any(axis=1)
         cti[no_data_in_box] = np.nan
         sai[no_data_in_box] = np.nan
