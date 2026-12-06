@@ -105,6 +105,8 @@
 
     argopy.utils.groupby_remap
     argopy.utils.linear_interpolation_remap
+    argopy.utils.pchip_interpolation_remap
+    argopy.utils.mrst_pchip_interpolation_remap
 
     argopy.utils.argo_split_path
     argopy.utils.format_oneline
@@ -382,6 +384,9 @@
     argopy.extensions.ParamsDataMode.merge
     argopy.extensions.ParamsDataMode.filter
     argopy.extensions.ParamsDataMode.split
+
+    argopy.extensions.Interpolator
+    argopy.extensions.Interpolator.spl
 
     argopy.extensions.OpticalModeling
     argopy.extensions.OpticalModeling.Zeu

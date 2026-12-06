@@ -24,6 +24,8 @@ Internals
 
 - **Internal refactoring to use the utility class for static assets loading**. (:pr:`549`) by |gmaze|.
 
+- **New vertical interpolation procedure for T/S and BGC profiles**. (:pr:`573`) by |fricour|.
+
 
 v1.5.0 (12 Oct. 2026)
 ---------------------

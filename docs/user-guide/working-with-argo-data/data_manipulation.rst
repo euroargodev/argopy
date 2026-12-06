@@ -48,18 +48,55 @@ Pressure levels: Interpolation
 
 .. currentmodule:: xarray
 
-Once your dataset is a collection of vertical **profiles**, you can interpolate variables on standard pressure levels using :meth:`Dataset.argo.interp_std_levels` with your levels as input:
+You can interpolate variables on standard pressure levels using :meth:`Dataset.argo.interp`. By default, the 107 levels of the EasyOneArgoLite
+product (from 2 to 6000 dbar) are used, following the interpolation specifications from Wong et al. (2026) [Wong2026]_.
 
 .. ipython:: python
     :okwarning:
 
-    ds_interp = ds_profiles.argo.interp_std_levels([0,10,20,30,40,50])
+    ds_interp = ds_profiles.argo.interp()
     ds_interp
 
-Note on the linear interpolation process : 
-    - Only profiles that have a maximum pressure higher than the highest standard level are selected for interpolation.
-    - Remaining profiles must have at least five data points to allow interpolation.
-    - For each profile, shallowest data point is repeated to the surface to allow a 0 standard level while avoiding extrapolation.
+You can also provide your own standard pressure levels:
+
+.. ipython:: python
+    :okwarning:
+
+    ds_interp = ds_profiles.argo.interp([10, 20, 50, 100])
+    ds_interp
+
+Each variable (TEMP, PSAL, DOXY, etc.) is interpolated with its own specifications.
+
+- ``TEMP``, ``PSAL``: MRST-PCHIP method following Barker and McDougall (2020) [Barker2020]_
+- ``DOXY``, ``NITRATE``, ``PH_IN_SITU_TOTAL``: linear interpolation
+- ``DOWN_IRRADIANCE*``, ``DOWNWELLING_PAR``: log transformation followed by linear interpolation and then antilog transformation
+- ``CHLA``, ``CHLA_FLUORESCENCE``, ``BBP700``: median filter (to remove spikes) followed by linear interpolation
+
+Interpolated values are removed where there is no observation in the "box" of a standard level or deeper than 1% below the deepest observation (see Wong et al. (2026)).
+
+Each variable is interpolated on its own pressure axis: ``PRES`` for raw variables, ``PRES_ADJUSTED`` (if available) for ``*_ADJUSTED`` variables.
+The pressure axis used is stored in the ``pressure_axis_for_interpolation`` attribute of each interpolated variable.
+
+If you prefer to apply a single interpolation method to all parameters, use :meth:`Dataset.argo.interp.spl` with ``method`` set to ``'mrst-pchip'`` (default), ``'pchip'`` or
+``'linear'``:
+
+.. code-block:: python
+
+    ds_interp = ds_profiles.argo.interp.spl([10, 20, 50, 100], method="linear")
+
+.. note::
+
+    :meth:`Dataset.argo.interp_std_levels` is deprecated since v1.6.0 and will be removed in a future release. Use :meth:`Dataset.argo.interp` instead.
+
+.. rubric:: References
+
+.. [Wong2026] Wong, A., Rannou, J.-P., Carval, T., Fontaine, L., Schmechtig, C., Bittig, H. (2026).
+    EasyOneArgo data product specification. Ifremer. `10.13155/107206 <https://doi.org/10.13155/107206>`_
+
+.. [Barker2020] Barker, P. M., and McDougall, T. J. (2020). Two Interpolation Methods Using Multiply-Rotated
+    Piecewise Cubic Hermite Interpolating Polynomials. Journal of Atmospheric and Oceanic Technology, 37(4),
+    605-619. `10.1175/JTECH-D-19-0211.1 <https://doi.org/10.1175/JTECH-D-19-0211.1>`_
+
 
 Pressure levels: Group-by bins
 ------------------------------

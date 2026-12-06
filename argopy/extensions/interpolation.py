@@ -198,10 +198,10 @@ class Interpolator(ArgoAccessorExtension):
         
         Each variable (TEMP, PSAL, DOXY, etc.) is interpolated with its own specifications.
 
-        - TEMP, PSAL: MRST-PCHIP method following Barker and McDougall (2020)
-        - DOXY, NITRATE, PH_IN_SITU_TOTAL: linear interpolation
-        - DOWN_IRRADIANCE380/412/443/490/555, DOWNWELLING_PAR: log transformation followed by linear interpolation and then antilog transformation
-        - CHLA, CHLA_FLUORESCENCE, BBP700: median filter (to remove spikes) followed by linear interpolation
+        - ``TEMP``, ``PSAL``: MRST-PCHIP method following Barker and McDougall (2020)
+        - ``DOXY``, ``NITRATE``, ``PH_IN_SITU_TOTAL``: linear interpolation
+        - ``DOWN_IRRADIANCE*``, ``DOWNWELLING_PAR``: log transformation followed by linear interpolation and then antilog transformation
+        - ``CHLA``, ``CHLA_FLUORESCENCE``, ``BBP700``: median filter (to remove spikes) followed by linear interpolation
 
         Interpolated values are removed where there is no observation in the "box" of a standard level or deeper than 1% below the deepest observation.
 
