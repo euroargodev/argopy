@@ -56,6 +56,8 @@ Papers & proceedings citing Argopy
 
 #. Terzić, E. and Vilibić, I. (2026). "Recent thermohaline shifts in the Adriatic Sea and their potential consequences". Ocean Sci., 22, 3723–3746, https://doi.org/10.5194/os-22-3723-2026
 
+#. Tranchant, Y.T., Wyatt, J. , Carli, E. et al (2026). "SWOT-like sea surface height constraints on the reconstruction of interior buoyancy, vertical velocities and tracer fluxes". ESS Open Archive. 03 December 2026, https://doi.org/10.22541/essoar.15013261/v1
+
 #. Yao, L., Taylor, J.R. (2026). "Global climatology of submesoscale restratification using machine learning". Sci Rep (2026). https://doi.org/10.1038/s41598-026-41929-x
 
 #. Zhang, Y. (2023). "Python Data Analysis Techniques in Administrative Information Integration Management System". In: Atiquzzaman, M., Yen, N.Y., Xu, Z. (eds) Proceedings of the 4th International Conference on Big Data Analytics for Cyber-Physical System in Smart City - Volume 2. BDCPS 2022. Lecture Notes on Data Engineering and Communications Technologies, vol 168. Springer, Singapore. https://doi.org/10.1007/978-981-99-1157-8_35
