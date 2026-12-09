@@ -9,6 +9,7 @@ dependencies:
   - erddapy
   - fsspec
   - h5netcdf
+  - h5py
   - netCDF4
   - requests
   - scipy
