@@ -12,6 +12,7 @@ Coming up next
 --------------
 .. currentmodule:: argopy
 
+
 Features and front-end API
 ^^^^^^^^^^^^^^^^^^^^^^^^^^
 
@@ -20,9 +21,11 @@ Features and front-end API
 Internals
 ^^^^^^^^^
 
-- **Fix bug** whereby importing Argopy writes to stderr if pip is not available. :issue:`703`. (:pr:``) by |gmaze|.
+- **Fix bug** whereby importing Argopy writes to stderr if pip is not available. :issue:`703`. (:pr:`704`) by |gmaze|.
 
 - **Internal refactoring to use the utility class for static assets loading**. (:pr:`549`) by |gmaze|.
+
+- **New vertical interpolation procedure for T/S and BGC profiles**. (:pr:`573`) by |fricour|.
 
 
 v1.5.0 (12 Oct. 2026)
