@@ -17,7 +17,7 @@ Features and front-end API
 
 - **RAMSES wavelengths computation** through a new extension :class:`ArgoFloat.ramses`. This remains an experimental feature that can change without honoring the deprecation cycle. (:pr:`700`) by |gmaze|.
 
-- Add optional oxygen solubility (``O2SOL``) to :meth:`Dataset.argo.teos10`, computed using :class:`gsw.O2sol` in micromoles per kilogram (:issue:`693`, :pr:`702`) by |sameeerkashyap|.
+- **Oxygen solubility computation** (``O2SOL``) with :meth:`Dataset.argo.teos10`, computed using :class:`gsw.O2sol` in micromoles per kilogram, opening an eassy way to compute AOU. (:issue:`693`, :pr:`702`) by |sameeerkashyap|.
 
 
 Internals
