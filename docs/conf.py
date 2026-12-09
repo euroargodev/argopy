@@ -419,4 +419,5 @@ intersphinx_mapping = {
     'numcodecs': ('https://numcodecs.readthedocs.io/en/stable/', None),
     'scipy': ('https://docs.scipy.org/doc/scipy/', None),
     # 'netCDF4': ('https://unidata.github.io/netcdf4-python/', None),
+    "gsw": ("https://teos-10.github.io/GSW-Python/", None),
 }

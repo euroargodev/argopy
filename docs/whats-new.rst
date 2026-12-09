@@ -15,7 +15,7 @@ Coming up next
 Features and front-end API
 ^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-- Add optional oxygen solubility (``O2SOL``) to :meth:`Dataset.argo.teos10`, computed using ``gsw.O2sol`` in micromoles per kilogram (:issue:`693`).
+- Add optional oxygen solubility (``O2SOL``) to :meth:`Dataset.argo.teos10`, computed using :class:`gsw.O2sol` in micromoles per kilogram (:issue:`693`, :pr:`702`) by |sameeerkashyap|.
 
 
 Internals
@@ -1595,6 +1595,7 @@ v0.1.0 (17 Mar. 2020)
 .. |fricour| replace:: `F. Ricour <https://www.github.com/fricour>`__
 .. |charles| replace:: `C. Turner <https://github.com/charles-turner-1>`__
 .. |jdogo| replace:: `J. Dogo <https://github.com/Jade2097>`__
+.. |sameeerkashyap| replace:: `S. Kashyap <https://github.com/sameeerkashyap>`__
 
 .. |pypi dwn| image:: https://img.shields.io/pypi/dm/argopy?label=Pypi%20downloads
    :target: //pypi.org/project/argopy/
