@@ -48,6 +48,9 @@ argopy.show_options()
 print("python exec:", sys.executable)
 print("sys.path:", sys.path)
 
+# Ignore local config:
+argopy.set_options(ignore_aws_credentials=True)
+
 # -- General configuration ------------------------------------------------
 
 # If your documentation needs a minimal Sphinx version, state it here.
@@ -419,4 +422,5 @@ intersphinx_mapping = {
     'numcodecs': ('https://numcodecs.readthedocs.io/en/stable/', None),
     'scipy': ('https://docs.scipy.org/doc/scipy/', None),
     # 'netCDF4': ('https://unidata.github.io/netcdf4-python/', None),
+    "gsw": ("https://teos-10.github.io/GSW-Python/", None),
 }
