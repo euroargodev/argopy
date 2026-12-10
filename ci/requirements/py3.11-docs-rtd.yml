@@ -74,7 +74,6 @@ dependencies:
   #- pydata-sphinx-theme #= 0.16.1
 
   - pip:
-    - Sphynx==9.0.4  # Use pip instead of Conda, readthedocs will automatically add the pip install
     - numpydoc==1.11.0
     - readthedocs-sphinx-ext==2.2.5
     - sphinx-autosummary-accessors==2026.10.0
