@@ -17,8 +17,10 @@ build:
   jobs:
     create_environment:
       - echo "Preparing environment"
+      - mamba env create --file ci/requirements/py3.11-docs-rtd.yml
     install:
-      - echo "Installing dependencies"
+      - echo "Installing Argopy for this branch"
+      - pip install .
     build:
       html:
         - echo "Building HTML"
