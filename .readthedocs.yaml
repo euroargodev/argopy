@@ -18,7 +18,7 @@ build:
     create_environment:
       - echo "Preparing environment"
       - mamba env create --file ci/requirements/py3.11-docs-rtd.yml
-      - mamba activate argopy-docs-rtd
+      - conda activate argopy-docs-rtd
       - python -c "import argopy; argopy.show_versions()"
     build:
       html:
