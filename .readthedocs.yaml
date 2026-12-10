@@ -6,14 +6,25 @@
 version: 2
 
 # Build PDF & ePub
-formats:
-  - pdf
-  - epub
+#formats:
+#  - pdf
+#  - epub
 
 build:
-    os: "ubuntu-22.04"
-    tools:
-        python: "mambaforge-22.9"
+  os: "ubuntu-22.04"
+  tools:
+      python: "mambaforge-latest"
+  jobs:
+    build:
+      html:
+        - python -m sphinx -T -v -j 1 -b html -d _build/doctrees -D language=en docs $READTHEDOCS_OUTPUT/html
+  env:
+      OMP_NUM_THREADS: "1"
+      MKL_NUM_THREADS: "1"
+      OPENBLAS_NUM_THREADS: "1"
+      DASK_NUM_WORKERS: "1"
+      DASK_NUM_THREADS: "1"
+      DASK_DISTRIBUTED__SCHEDULER: "synchronous"
 
 conda:
     environment: ci/requirements/py3.11-docs-rtd.yml
@@ -26,3 +37,5 @@ python:
 # Build documentation in the docs/ directory with Sphinx
 sphinx:
   configuration: docs/conf.py
+
+
