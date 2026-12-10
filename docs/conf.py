@@ -48,6 +48,9 @@ argopy.show_options()
 print("python exec:", sys.executable)
 print("sys.path:", sys.path)
 
+# Ignore local config:
+argopy.set_options(ignore_aws_credentials=True)
+
 # -- General configuration ------------------------------------------------
 
 # If your documentation needs a minimal Sphinx version, state it here.

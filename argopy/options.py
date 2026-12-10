@@ -52,6 +52,7 @@ PARALLEL = "parallel"
 PARALLEL_DEFAULT_METHOD = "parallel_default_method"
 LON = "longitude_convention"
 NVS = "nvs"
+IGNORE_AWS_CREDS = "ignore_aws_credentials"
 
 # Define the list of available options and default values:
 OPTIONS = {
@@ -73,6 +74,7 @@ OPTIONS = {
     PARALLEL_DEFAULT_METHOD: "thread",
     LON: "180",
     NVS: "https://vocab.nerc.ac.uk",
+    IGNORE_AWS_CREDS: False,
 }
 DEFAULT = OPTIONS.copy()
 
@@ -168,6 +170,7 @@ _VALIDATORS = {
     PARALLEL_DEFAULT_METHOD: validate_parallel_method,
     LON: lambda x: x in ["180", "360"],
     NVS: lambda x: (isinstance(x, str) and x.startswith("http")) or x is None,
+    IGNORE_AWS_CREDS: lambda x: isinstance(x, bool),
 }
 
 
@@ -272,6 +275,10 @@ class set_options:
         Other than expected/default server to be uses by a function/method
 
         This is mostly intended to be used by unit tests.
+
+    ignore_aws_credentials: bool, default: False
+        Set if Argopy should ignore AWS credentials, found automatically by boto3 (ex: in `.aws/credentials`). This is
+        usefull to evaluate a feature without modifying local environment details.
 
     Examples
     --------

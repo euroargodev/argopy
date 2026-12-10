@@ -919,6 +919,9 @@ def erddap_ds_exists(
 def has_aws_credentials():
     if HAS_BOTO3:
         client = boto3.client("s3")
-        return client._request_signer._credentials is not None
+        if OPTIONS['ignore_aws_credentials']:
+            return None
+        else:
+            return client._request_signer._credentials is not None
     else:
         raise Exception("boto3 is not available !")
