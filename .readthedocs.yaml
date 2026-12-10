@@ -15,16 +15,14 @@ build:
   tools:
       python: "mambaforge-latest"
   jobs:
+    create_environment:
+      - echo "Preparing environment"
+    install:
+      - echo "Installing dependencies"
     build:
       html:
+        - echo "Building HTML"
         - python -m sphinx -T -v -j 1 -b html -d _build/doctrees -D language=en docs $READTHEDOCS_OUTPUT/html
-  env:
-      OMP_NUM_THREADS: "1"
-      MKL_NUM_THREADS: "1"
-      OPENBLAS_NUM_THREADS: "1"
-      DASK_NUM_WORKERS: "1"
-      DASK_NUM_THREADS: "1"
-      DASK_DISTRIBUTED__SCHEDULER: "synchronous"
 
 conda:
     environment: ci/requirements/py3.11-docs-rtd.yml
