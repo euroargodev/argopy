@@ -20,6 +20,8 @@ Features and front-end API
 Internals
 ^^^^^^^^^
 
+- Update Read The Docs env to run Sphinx >= 9
+
 - **Fix bug** whereby importing Argopy writes to stderr if pip is not available. :issue:`703`. (:pr:``) by |gmaze|.
 
 - **Internal refactoring to use the utility class for static assets loading**. (:pr:`549`) by |gmaze|.
