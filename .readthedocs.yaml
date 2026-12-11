@@ -13,7 +13,7 @@ version: 2
 build:
   os: "ubuntu-26.04"
   tools:
-      python: "miniconda-latest"
+    python: "miniconda3-3.12-24.9"
 
 conda:
     environment: ci/requirements/py3.11-docs-rtd.yml
