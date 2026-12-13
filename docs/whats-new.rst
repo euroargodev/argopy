@@ -18,6 +18,11 @@ Features and front-end API
 
 - **RAMSES wavelengths computation** through a new extension :class:`ArgoFloat.ramses`. This remains an experimental feature that can change without honoring the deprecation cycle. (:pr:`700`) by |gmaze|.
 
+.. currentmodule:: xarray
+
+- **Oxygen solubility computation** with the :meth:`Dataset.argo.teos10` method, computed using `gsw.O2sol() <https://teos-10.github.io/GSW-Python/_modules/gsw/_wrapped_ufuncs.html#O2sol>`_ in micromoles per kilogram, opening an easy way to compute AOU. (:issue:`693`, :pr:`702`) by |sameeerkashyap|.
+
+
 Internals
 ^^^^^^^^^
 
@@ -1599,6 +1604,7 @@ v0.1.0 (17 Mar. 2020)
 .. |fricour| replace:: `F. Ricour <https://www.github.com/fricour>`__
 .. |charles| replace:: `C. Turner <https://github.com/charles-turner-1>`__
 .. |jdogo| replace:: `J. Dogo <https://github.com/Jade2097>`__
+.. |sameeerkashyap| replace:: `Sameeer Kashyap <https://github.com/sameeerkashyap>`__
 
 .. |pypi dwn| image:: https://img.shields.io/pypi/dm/argopy?label=Pypi%20downloads
    :target: //pypi.org/project/argopy/
