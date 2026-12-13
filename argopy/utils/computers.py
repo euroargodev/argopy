@@ -302,7 +302,7 @@ def _mrst_pchip_interp(x: np.ndarray, sa: np.ndarray, ct: np.ndarray, xi: np.nda
     # Follow Wong et al. (2026) EasyOneArgoLite specs for clean-up:
 
     # Step 1 - run interpolation
-    #sai, cti= gsw.sa_ct_interp(sa, ct, x, xi, axis=0) 
+    sai, cti= gsw.sa_ct_interp(sa, ct, x, xi, axis=0) 
 
     ### BEGIN CHECK BUG WINDOWS ACCESS VIOLATION ###
 
@@ -317,10 +317,10 @@ def _mrst_pchip_interp(x: np.ndarray, sa: np.ndarray, ct: np.ndarray, xi: np.nda
     # Example: x = [3, 8, 12, 18, 25, 40, 60] and xi = [10, 20, 50]
     #   xi_all = [3, 8, 10, 12, 18, 20, 25, 40, 50, 60]   (sorted, without duplicates)
     #   i_std  = [2, 5, 8]                                (position of 10, 20 and 50 in xi_all)
-    xi_all = np.union1d(x, xi)  # merged list of observed and standard levels
-    sai_all, cti_all = gsw.sa_ct_interp(sa, ct, x, xi_all, axis=0)  # one value per level of xi_all
-    i_std = np.searchsorted(xi_all, xi)  # position of each standard level in xi_all
-    sai, cti = sai_all[i_std], cti_all[i_std]  # keep the standard levels only, in the order of xi
+    #xi_all = np.union1d(x, xi)  # merged list of observed and standard levels
+    #sai_all, cti_all = gsw.sa_ct_interp(sa, ct, x, xi_all, axis=0)  # one value per level of xi_all
+    #i_std = np.searchsorted(xi_all, xi)  # position of each standard level in xi_all
+    #sai, cti = sai_all[i_std], cti_all[i_std]  # keep the standard levels only, in the order of xi
 
     ### END CHECK BUG WINDOWS ACCESS VIOLATION ###
 
