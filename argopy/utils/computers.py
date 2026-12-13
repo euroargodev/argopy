@@ -18,7 +18,6 @@ import logging
 import numpy as np
 from packaging import version
 from scipy import interpolate
-import sys
 import xarray as xr
 
 try:
@@ -283,16 +282,15 @@ def _mrst_pchip_interp(x: np.ndarray, sa: np.ndarray, ct: np.ndarray, xi: np.nda
 
     # Step 1 - run interpolation
 
-    # Use workaround for a bug in gsw.sa_ct_interp (GSW-C) on Windows.
-    # See https://github.com/TEOS-10/GSW-C/issues/91 for more details.
+    # Workaround for a bug in gsw.sa_ct_interp (GSW-C): when a profile has more observed levels than
+    # interpolation levels above its deepest observation, GSW-C reads past the end of an internal array
+    # (crash on Windows, random segfault on macOS/Linux). See https://github.com/TEOS-10/GSW-C/issues/91.
+    # Adding one dummy level per observation below the deepest observation makes the internal array large enough.
+    # These dummy levels are outside the observed range, so they are NaN and do not change the other results.
     # Workaround proposed by Claude Opus 5.5
-    if sys.platform == "win32":
-        xi_all = np.union1d(x, xi)  # merged list of observed and standard levels
-        sai_all, cti_all = gsw.sa_ct_interp(sa, ct, x, xi_all, axis=0)
-        i_std = np.searchsorted(xi_all, xi)  # position of each standard level in xi_all
-        sai, cti = sai_all[i_std], cti_all[i_std]  # keep the standard levels only, in the order of xi
-    else:
-        sai, cti = gsw.sa_ct_interp(sa, ct, x, xi, axis=0)
+    p_dummy = max(xi.max(), x.max()) + 1 + np.arange(x.size)
+    sai, cti = gsw.sa_ct_interp(sa, ct, x, np.concatenate([xi, p_dummy]), axis=0)
+    sai, cti = sai[: xi.size], cti[: xi.size]  # keep the standard levels only
 
     # Remove interpolated/extrapolated points from step 1 where there are no original data within the "box"
     # Box of level i is [lo[i], hi[i]): lower boundary included, upper boundary excluded
