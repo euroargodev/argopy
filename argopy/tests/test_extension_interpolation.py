@@ -22,12 +22,9 @@ def ds_bgc(mocked_httpserver):
     """
     data = {}
     try:
-        for user_mode, wmo in [('standard', 5903248), ('expert', 6904241)]:
+        for user_mode, wmo in [("standard", 5903248), ("expert", 6904241)]:
             data[user_mode] = (
-                ArgoDataFetcher(src="erddap", ds="bgc", mode=user_mode, server=mocked_httpserver)
-                .float(wmo)
-                .load()
-                .data
+                ArgoDataFetcher(src="erddap", ds="bgc", mode=user_mode, server=mocked_httpserver).float(wmo).load().data
             )
     except Exception as e:
         warnings.warn("Error when fetching tests data: %s" % str(e.args))

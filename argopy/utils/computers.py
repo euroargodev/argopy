@@ -13,12 +13,13 @@ xarray objects or list of xarray objects
 
 """
 
-import numpy as np
-from scipy import interpolate
-import xarray as xr
-from packaging import version
-import logging
 from dataclasses import dataclass
+import logging
+import numpy as np
+from packaging import version
+from scipy import interpolate
+import sys
+import xarray as xr
 
 try:
     import gsw
@@ -39,6 +40,7 @@ class Msg:
     unstable_pres: str = "Unstable pressures were removed from the profile"
     nodata_left: str = "No data left to interpolate after pre-processing, skip profile interpolation"
 
+
 #
 #  From xarrayutils : https://github.com/jbusecke/xarrayutils/blob/master/xarrayutils/vertical_coordinates.py
 #  Direct integration of those 2 functions to minimize dependencies and possibility of tuning them to our needs
@@ -50,9 +52,7 @@ def _check_gsw():
     if not with_gsw:
         raise ModuleNotFoundError("This functionality requires the gsw library")
     if version.parse(gsw.__version__) < version.parse(GSW_MIN_VERSION):
-        raise ImportError(
-            f"This functionality requires gsw >= {GSW_MIN_VERSION} (installed: {gsw.__version__})"
-        )
+        raise ImportError(f"This functionality requires gsw >= {GSW_MIN_VERSION} (installed: {gsw.__version__})")
 
 
 def _std_level_boxes(levels: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
@@ -71,11 +71,11 @@ def _increasing_pres_mask(x: np.ndarray) -> np.ndarray:
     """
     if x.size < 2:
         return np.ones(x.size, dtype=bool)  # Nothing to compare, keep all points
-    
+
     mid = x.size // 2
     deep = x[mid:]  # from the middle to the bottom
     keep_deep = np.concatenate([[True], deep[1:] > np.maximum.accumulate(deep)[:-1]])
-    shallow = x[:mid + 1][::-1]  # from the middle to the surface
+    shallow = x[: mid + 1][::-1]  # from the middle to the surface
     keep_shallow = np.concatenate([[True], shallow[1:] < np.minimum.accumulate(shallow)[:-1]])[::-1]
     keep = np.concatenate([keep_shallow[:-1], keep_deep])  # the middle point is in both halves, keep it once
 
@@ -101,13 +101,9 @@ def _linear_interp_legacy(x: np.ndarray, y: np.ndarray, xi: np.ndarray) -> np.nd
         interpolated[:] = np.nan
     else:
         # replace nans in xi without of bound Values (just in case)
-        xi = np.where(
-            ~np.isnan(xi), xi, np.nanmax(x) + 1
-        )
+        xi = np.where(~np.isnan(xi), xi, np.nanmax(x) + 1)
         # Interpolate with fill value parameter to extend min pressure toward 0
-        interpolated = interpolate.interp1d(
-            x, y, bounds_error=False, fill_value=(y[0], y[-1])
-        )(xi)
+        interpolated = interpolate.interp1d(x, y, bounds_error=False, fill_value=(y[0], y[-1]))(xi)
 
     return interpolated
 
@@ -121,9 +117,7 @@ def _linear_interp(x: np.ndarray, y: np.ndarray, xi: np.ndarray) -> np.ndarray:
 
     Follows Wong et al. (2026) EasyOneArgo - Lite specs for clean-up.
     """
-    yi_empty = np.full(
-        len(xi), np.nan, dtype=np.float32
-    )  # Output when something fails
+    yi_empty = np.full(len(xi), np.nan, dtype=np.float32)  # Output when something fails
 
     # 'mask' holds array index to keep for interpolation
 
@@ -139,9 +133,7 @@ def _linear_interp(x: np.ndarray, y: np.ndarray, xi: np.ndarray) -> np.ndarray:
 
     # Keep track of a profile without monotonically increasing pressures
     if np.any(np.diff(x[mask]) <= 0):
-        log.debug(
-            Msg().unstable_pres
-        )
+        log.debug(Msg().unstable_pres)
 
     # Apply mask:
     x = x[mask]
@@ -154,9 +146,7 @@ def _linear_interp(x: np.ndarray, y: np.ndarray, xi: np.ndarray) -> np.ndarray:
 
     # At least 2 points are needed to interpolate
     if len(x) < 2:
-        log.debug(
-            Msg().nodata_left
-        )
+        log.debug(Msg().nodata_left)
         return yi_empty
 
     # Following Wong et al. (2026) EasyOneArgoLite specs for clean-up:
@@ -189,9 +179,7 @@ def _pchip_interp(x: np.ndarray, y: np.ndarray, xi: np.ndarray) -> np.ndarray:
 
     Follows Wong et al. (2026) EasyOneArgo - Lite specs for clean-up.
     """
-    yi_empty = np.full(
-        len(xi), np.nan, dtype=np.float32
-    )  # Output when something fails
+    yi_empty = np.full(len(xi), np.nan, dtype=np.float32)  # Output when something fails
 
     # 'mask' holds array index to keep for interpolation
 
@@ -208,9 +196,7 @@ def _pchip_interp(x: np.ndarray, y: np.ndarray, xi: np.ndarray) -> np.ndarray:
 
     # Keep track of a profile without monotonically increasing pressures
     if np.any(np.diff(x[mask]) <= 0):
-        log.debug(
-            Msg().unstable_pres
-        )
+        log.debug(Msg().unstable_pres)
 
     # Apply mask:
     x = x[mask]
@@ -223,9 +209,7 @@ def _pchip_interp(x: np.ndarray, y: np.ndarray, xi: np.ndarray) -> np.ndarray:
 
     # At least 2 points are needed to interpolate
     if len(x) < 2:
-        log.debug(
-            Msg().nodata_left
-        )
+        log.debug(Msg().nodata_left)
         return yi_empty
 
     # Follow Wong et al. (2026) EasyOneArgoLite specs for clean-up:
@@ -258,9 +242,7 @@ def _mrst_pchip_interp(x: np.ndarray, sa: np.ndarray, ct: np.ndarray, xi: np.nda
 
     Follows Wong et al. (2026) EasyOneArgo - Lite specs for clean-up.
     """
-    yi_empty = np.full(
-        len(xi), np.nan, dtype=np.float32
-    )  # Output when something fails
+    yi_empty = np.full(len(xi), np.nan, dtype=np.float32)  # Output when something fails
 
     # 'mask' holds array index to keep for interpolation
 
@@ -277,9 +259,7 @@ def _mrst_pchip_interp(x: np.ndarray, sa: np.ndarray, ct: np.ndarray, xi: np.nda
 
     # Keep track of a profile without monotonically increasing pressures
     if np.any(np.diff(x[mask]) <= 0):
-        log.debug(
-            Msg().unstable_pres
-        )
+        log.debug(Msg().unstable_pres)
 
     # Apply mask:
     x = x[mask]
@@ -292,37 +272,27 @@ def _mrst_pchip_interp(x: np.ndarray, sa: np.ndarray, ct: np.ndarray, xi: np.nda
     sa = sa[keep]
     ct = ct[keep]
 
-    # At least 4 points are needed by gsw.sa_ct_interp to interpolate (returns NaN with 2 points and fails with 3)
+    # At least 4 points are needed by gsw.sa_ct_interp to interpolate ("There must be at least 4 bottles" in GSW-C)
+    # With 2 points it returns NaN and with 3 points it fails. See https://github.com/TEOS-10/GSW-C/blob/main/gsw_oceanographic_toolbox.c#L8664 and
+    # also https://github.com/TEOS-10/GSW-Python/pull/321.
     if len(x) < 4:
-        log.debug(
-            Msg().nodata_left
-        )
+        log.debug(Msg().nodata_left)
         return yi_empty, yi_empty
 
     # Follow Wong et al. (2026) EasyOneArgoLite specs for clean-up:
 
     # Step 1 - run interpolation
-    sai, cti= gsw.sa_ct_interp(sa, ct, x, xi, axis=0) 
 
-    ### BEGIN CHECK BUG WINDOWS ACCESS VIOLATION ###
-
-    # Workaround for a bug in gsw.sa_ct_interp (GSW-C): when the profile has more observed levels than
-    # interpolation levels, the C code reads past the end of the array holding the interpolation levels.
-    # This goes unnoticed on Linux/macOS but crashes Python on Windows ("access violation").
-    #
-    # gsw always works internally on the merged list of observed + interpolation levels. So we ask it to
-    # interpolate directly on that merged list: the array is then long enough, and the values at the
-    # standard levels are exactly the same as with a direct call on xi.
-    #
-    # Example: x = [3, 8, 12, 18, 25, 40, 60] and xi = [10, 20, 50]
-    #   xi_all = [3, 8, 10, 12, 18, 20, 25, 40, 50, 60]   (sorted, without duplicates)
-    #   i_std  = [2, 5, 8]                                (position of 10, 20 and 50 in xi_all)
-    #xi_all = np.union1d(x, xi)  # merged list of observed and standard levels
-    #sai_all, cti_all = gsw.sa_ct_interp(sa, ct, x, xi_all, axis=0)  # one value per level of xi_all
-    #i_std = np.searchsorted(xi_all, xi)  # position of each standard level in xi_all
-    #sai, cti = sai_all[i_std], cti_all[i_std]  # keep the standard levels only, in the order of xi
-
-    ### END CHECK BUG WINDOWS ACCESS VIOLATION ###
+    # Use workaround for a bug in gsw.sa_ct_interp (GSW-C) on Windows.
+    # See https://github.com/TEOS-10/GSW-C/issues/91 for more details.
+    # Workaround proposed by Claude Opus 5.5
+    if sys.platform == "win32":
+        xi_all = np.union1d(x, xi)  # merged list of observed and standard levels
+        sai_all, cti_all = gsw.sa_ct_interp(sa, ct, x, xi_all, axis=0)
+        i_std = np.searchsorted(xi_all, xi)  # position of each standard level in xi_all
+        sai, cti = sai_all[i_std], cti_all[i_std]  # keep the standard levels only, in the order of xi
+    else:
+        sai, cti = gsw.sa_ct_interp(sa, ct, x, xi, axis=0)
 
     # Remove interpolated/extrapolated points from step 1 where there are no original data within the "box"
     # Box of level i is [lo[i], hi[i]): lower boundary included, upper boundary excluded
@@ -343,12 +313,7 @@ def _mrst_pchip_interp(x: np.ndarray, sa: np.ndarray, ct: np.ndarray, xi: np.nda
 
 
 def linear_interpolation_remap(
-    z,
-    data,
-    z_regridded,
-    z_dim=None,
-    z_regridded_dim="Z_LEVELS",
-    output_dim="PRES_INTERPOLATED"
+    z, data, z_regridded, z_dim=None, z_regridded_dim="Z_LEVELS", output_dim="PRES_INTERPOLATED"
 ) -> xr.Dataset:
     """Vertical interpolation of one dataset variable, using 1-D linear interpolation
 
@@ -381,28 +346,17 @@ def linear_interpolation_remap(
         vectorize=True,
         dask="parallelized",
         output_dtypes=[data.dtype],
-        dask_gufunc_kwargs={
-            "output_sizes": {output_dim: len(z_regridded[z_regridded_dim])}
-        },
+        dask_gufunc_kwargs={"output_sizes": {output_dim: len(z_regridded[z_regridded_dim])}},
     )
 
     remapped = xr.apply_ufunc(_linear_interp, z, data, z_regridded, **kwargs)
 
-    remapped.coords[output_dim] = z_regridded.rename(
-        {z_regridded_dim: output_dim}
-    ).coords[output_dim]
+    remapped.coords[output_dim] = z_regridded.rename({z_regridded_dim: output_dim}).coords[output_dim]
 
     return remapped
 
 
-def pchip_interpolation_remap(
-    z,
-    data,
-    z_regridded,
-    z_dim=None,
-    z_regridded_dim="Z_LEVELS",
-    output_dim="PRES_INTERPOLATED"
-):
+def pchip_interpolation_remap(z, data, z_regridded, z_dim=None, z_regridded_dim="Z_LEVELS", output_dim="PRES_INTERPOLATED"):
     """Vertical interpolation of one dataset variable, using Piecewise Cubic Hermite Interpolating Polynomial
 
     Parameters
@@ -441,30 +395,18 @@ def pchip_interpolation_remap(
         vectorize=True,
         dask="parallelized",
         output_dtypes=[data.dtype],
-        dask_gufunc_kwargs={
-            "output_sizes": {output_dim: len(z_regridded[z_regridded_dim])}
-        },
+        dask_gufunc_kwargs={"output_sizes": {output_dim: len(z_regridded[z_regridded_dim])}},
     )
 
-    remapped = xr.apply_ufunc(
-                _pchip_interp, z, data, z_regridded, **kwargs
-    )
+    remapped = xr.apply_ufunc(_pchip_interp, z, data, z_regridded, **kwargs)
 
-    remapped.coords[output_dim] = z_regridded.rename(
-        {z_regridded_dim: output_dim}
-    ).coords[output_dim]
+    remapped.coords[output_dim] = z_regridded.rename({z_regridded_dim: output_dim}).coords[output_dim]
 
     return remapped
 
 
 def mrst_pchip_interpolation_remap(
-    z,
-    Sdata,
-    Tdata,
-    z_regridded,
-    z_dim=None,
-    z_regridded_dim="Z_LEVELS",
-    output_dim="PRES_INTERPOLATED"
+    z, Sdata, Tdata, z_regridded, z_dim=None, z_regridded_dim="Z_LEVELS", output_dim="PRES_INTERPOLATED"
 ):
     """Vertical interpolation of temperature/salinity, using the MRST-PCHIP method
 
@@ -508,22 +450,14 @@ def mrst_pchip_interpolation_remap(
         vectorize=True,
         dask="parallelized",
         output_dtypes=[Sdata.dtype, Tdata.dtype],
-        dask_gufunc_kwargs={
-            "output_sizes": {output_dim: len(z_regridded[z_regridded_dim])}
-        },
+        dask_gufunc_kwargs={"output_sizes": {output_dim: len(z_regridded[z_regridded_dim])}},
     )
 
-    remapped = xr.apply_ufunc(
-            _mrst_pchip_interp, z, Sdata, Tdata, z_regridded, **kwargs
-    )
+    remapped = xr.apply_ufunc(_mrst_pchip_interp, z, Sdata, Tdata, z_regridded, **kwargs)
 
-    remapped[0].coords[output_dim] = z_regridded.rename(
-        {z_regridded_dim: output_dim}
-    ).coords[output_dim]
+    remapped[0].coords[output_dim] = z_regridded.rename({z_regridded_dim: output_dim}).coords[output_dim]
 
-    remapped[1].coords[output_dim] = z_regridded.rename(
-        {z_regridded_dim: output_dim}
-    ).coords[output_dim]
+    remapped[1].coords[output_dim] = z_regridded.rename({z_regridded_dim: output_dim}).coords[output_dim]
 
     return remapped
 
@@ -546,16 +480,12 @@ def groupby_remap(
         try:
             idx = np.logical_or(np.isnan(x), np.isnan(y))
         except TypeError:
-            log.debug(
-                "Error with this '%s' y data content: %s" % (type(y), str(np.unique(y)))
-            )
+            log.debug("Error with this '%s' y data content: %s" % (type(y), str(np.unique(y))))
             raise
         x = x[~idx]
         y = y[~idx]
 
-        ifound = np.digitize(
-            x, target_values, right=right
-        )  # ``bins[i-1] <= x < bins[i]``
+        ifound = np.digitize(x, target_values, right=right)  # ``bins[i-1] <= x < bins[i]``
         ifound -= 1  # Because digitize returns a 1-based indexing, we need to remove 1
         y_binned = np.ones_like(target_values) * np.nan
 
@@ -571,9 +501,7 @@ def groupby_remap(
                 iselect = iselect[-1]  # max/deep
                 mapped_value = y[iselect]
             elif select == "middle":
-                iselect = iselect[
-                    np.where(x[iselect] >= np.median(x[iselect]))[0][0]
-                ]  # median/middle
+                iselect = iselect[np.where(x[iselect] >= np.median(x[iselect]))[0][0]]  # median/middle
                 mapped_value = y[iselect]
             elif select == "random":
                 iselect = iselect[np.random.randint(len(iselect))]
@@ -616,9 +544,7 @@ def groupby_remap(
             vectorize=True,
             dask="parallelized",
             output_dtypes=[data.dtype],
-            dask_gufunc_kwargs={
-                "output_sizes": {output_dim: len(z_regridded[z_regridded_dim])}
-            },
+            dask_gufunc_kwargs={"output_sizes": {output_dim: len(z_regridded[z_regridded_dim])}},
         )
     else:
         kwargs = dict(
@@ -631,7 +557,5 @@ def groupby_remap(
         )
     remapped = xr.apply_ufunc(_subsample_bins, z, data, z_regridded, **kwargs)
 
-    remapped.coords[output_dim] = z_regridded.rename(
-        {z_regridded_dim: output_dim}
-    ).coords[output_dim]
+    remapped.coords[output_dim] = z_regridded.rename({z_regridded_dim: output_dim}).coords[output_dim]
     return remapped

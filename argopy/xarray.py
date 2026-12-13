@@ -4,7 +4,7 @@ import numpy as np
 import pandas as pd
 import xarray as xr
 import logging
-from typing import Union, Any, Literal
+from typing import Union, Any
 from xarray.backends import BackendEntrypoint  # For xarray > 0.18
 from xarray.backends import ZarrStore
 
