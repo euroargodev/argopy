@@ -1,0 +1,112 @@
+name: Build Sphinx Documentation
+
+on:
+  push:
+    branches:
+      - master
+  pull_request:
+    branches-ignore:
+      - 'dependabot*'
+
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  all-pinned:
+
+    name: All - Pinned - Py${{matrix.python-version}} - ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash -l {0}
+    continue-on-error: ${{ matrix.experimental }}
+    strategy:
+      max-parallel: 12
+      fail-fast: false
+      matrix:
+        python-version: ["3.11"]
+        os: ["ubuntu-latest"]
+        experimental: [false]
+
+    steps:
+
+      - uses: actions/checkout@v7
+
+      - name: Set environment variables
+        run: |
+          echo "CONDA_ENV_FILE=ci/requirements/py${{matrix.python-version}}-docs-rtd.yml" >> $GITHUB_ENV
+          echo "PYTHON_VERSION=${{matrix.python-version}}" >> $GITHUB_ENV
+          echo "LOG_FILE=argopy-tests-All-Pinned-Py${{matrix.python-version}}-${{matrix.os}}.log" >> $GITHUB_ENV
+
+      - name: Setup Micromamba ${{ matrix.python-version }}
+        uses: mamba-org/setup-micromamba@v3
+        with:
+          micromamba-version: '1.5.10-0'
+          environment-name: argopy-rtd
+          environment-file: ${{ env.CONDA_ENV_FILE }}
+          init-shell: bash
+          cache-environment: true
+          cache-environment-key: "${{runner.os}}-${{runner.arch}}-py${{matrix.python-version}}-${{env.TODAY}}-${{hashFiles(env.CONDA_ENV_FILE)}}"
+          create-args: >-
+            python=${{matrix.python-version}}
+
+      - name: Install argopy
+        run: |
+          python -m pip install --no-deps -e .
+
+      - name: Version info
+        run: |
+          micromamba info
+          micromamba list
+
+      - name: Available system resources
+        run: |
+          python ci/resource_summary.py --system
+
+      - name: Build documentation
+        run: |
+          python ci/resource_summary.py sphinx-build --show-traceback --verbose --jobs 4 --fresh-env --warning-file ${{env.LOG_FILE}}.log --keep-going --builder html --doctree-dir docs/_build/doctrees --define language=en docs docs/_build/html
+
+
+      - name: Resource summary
+        if: always()
+        run: |
+          python - <<'PY'
+          import json
+
+          with open("ci/artifacts/resource_summary.json") as f:
+              data = json.load(f)
+
+          print("=" * 60)
+          print("RESOURCE USAGE SUMMARY")
+          print("=" * 60)
+
+          print(f"Duration       : {data['duration_minutes']}")
+          print(f"Exit code      : {data['exit_code']}")
+
+          print("\nCPU")
+          print(f"  Avg          : {data['cpu']['avg_percent']} %")
+          print(f"  Max          : {data['cpu']['max_percent']} %")
+
+          print("\nMemory")
+          print(f"  Avg used     : {data['memory']['avg_used_gb']} GB")
+          print(f"  Peak used    : {data['memory']['peak_used_gb']} GB")
+          print(f"  Avg usage    : {data['memory']['avg_percent']} %")
+          print(f"  Max usage    : {data['memory']['max_percent']} %")
+
+          print("\nSamples")
+          print(f"  Collected    : {data['samples_collected']}")
+          print("=" * 60)
+          PY
+
+      - name: Save logs as artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: Argopy-RTD-All-${{matrix.python-version}}-${{matrix.os}}
+          path: ${{env.LOG_FILE}}
+          retention-days: 90
