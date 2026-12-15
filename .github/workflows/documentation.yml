@@ -25,6 +25,7 @@ jobs:
       run:
         shell: bash -l {0}
     continue-on-error: ${{ matrix.experimental }}
+    timeout-minutes: 10
     strategy:
       max-parallel: 12
       fail-fast: false
