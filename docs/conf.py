@@ -42,14 +42,16 @@ sys.path.insert(0, str(root))
 
 import argopy  # noqa: E402
 print("argopy: %s, %s" % (argopy.__version__, argopy.__file__))
+
+# Ignore local config:
+argopy.set_options(ignore_aws_credentials=True)
+
+#
 argopy.show_versions()
 argopy.show_options()
 
 print("python exec:", sys.executable)
 print("sys.path:", sys.path)
-
-# Ignore local config:
-argopy.set_options(ignore_aws_credentials=True)
 
 # -- General configuration ------------------------------------------------
 
