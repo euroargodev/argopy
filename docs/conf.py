@@ -399,6 +399,8 @@ texinfo_documents = [
 ]
 
 # Example configuration for intersphinx: refer to the Python standard library.
+# Show all Intersphinx links and their targets of an Intersphinx mapping file with:
+# >>> python -m sphinx.ext.intersphinx https://teos-10.github.io/GSW-Python/objects.inv
 intersphinx_mapping = {
     'python': ('https://docs.python.org/3/', None),
     'pandas': ('https://pandas.pydata.org/pandas-docs/stable/', None),
