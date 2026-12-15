@@ -41,7 +41,8 @@ jobs:
         run: |
           echo "CONDA_ENV_FILE=ci/requirements/py${{matrix.python-version}}-docs-rtd.yml" >> $GITHUB_ENV
           echo "PYTHON_VERSION=${{matrix.python-version}}" >> $GITHUB_ENV
-          echo "LOG_FILE=argopy-tests-All-Pinned-Py${{matrix.python-version}}-${{matrix.os}}.log" >> $GITHUB_ENV
+          echo "LOG_FILE=argopy-RTD-All-Pinned-Py${{matrix.python-version}}-${{matrix.os}}.log" >> $GITHUB_ENV
+          echo "DOC_ZIP_FILE=argopy-RTD-html-Pinned-Py${{matrix.python-version}}-${{matrix.os}}.zip" >> $GITHUB_ENV
 
       - name: Setup Micromamba ${{ matrix.python-version }}
         uses: mamba-org/setup-micromamba@v3
@@ -70,8 +71,11 @@ jobs:
 
       - name: Build documentation
         run: |
-          python ci/resource_summary.py sphinx-build --show-traceback --verbose --jobs 4 --fresh-env --warning-file ${{env.LOG_FILE}}.log --keep-going --builder html --doctree-dir docs/_build/doctrees --define language=en docs docs/_build/html
+          python ci/resource_summary.py sphinx-build --show-traceback --verbose --jobs 4 --fresh-env --warning-file ${{env.LOG_FILE}} --keep-going --builder html --doctree-dir docs/_build/doctrees --define language=en docs docs/_build/html
 
+      - name: Zip documentation
+        run: | 
+          zip -r ${{env.DOC_ZIP_FILE}} docs/_build/html
 
       - name: Resource summary
         if: always()
@@ -104,7 +108,14 @@ jobs:
           print("=" * 60)
           PY
 
-      - name: Save logs as artifact
+      - name: Save HTML documentation as artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: Argopy-RTD-html-All-${{matrix.python-version}}-${{matrix.os}}
+          path: ${{env.DOC_ZIP_FILE}}
+          retention-days: 90
+
+      - name: Save sphinx-build log as artifact
         uses: actions/upload-artifact@v7
         with:
           name: Argopy-RTD-All-${{matrix.python-version}}-${{matrix.os}}
