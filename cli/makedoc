@@ -5,7 +5,7 @@ python ci/resource_summary.py --system
 DOCDIR=docs
 BUILDDIR=$DOCDIR/_build
 #SPHINXOPTS="--jobs auto --verbose --warning-file $DOCDIR/make.log --doctree-dir $BUILDDIR/doctrees"
-SPHINXOPTS="--show-traceback --verbose --jobs 1 --fresh-env --warning-file $DOCDIR/make.log --keep-going --doctree-dir $BUILDDIR/doctrees --define language=en"
+SPHINXOPTS="--show-traceback --verbose --jobs 1 --fresh-env --warning-file $DOCDIR/sphinx-build.log --keep-going --doctree-dir $BUILDDIR/doctrees --define language=en"
 
 #python ci/resource_summary.py echo $SPHINXOPTS
 python ci/resource_summary.py sphinx-build $SPHINXOPTS --builder html $DOCDIR $BUILDDIR/html
