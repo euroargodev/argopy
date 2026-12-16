@@ -1,0 +1,86 @@
+name: argopy-docs-rtd
+channels:
+  - conda-forge
+dependencies:
+  - python = 3.12
+
+# CORE:
+  - aiohttp = 3.12.14
+  - erddapy = 2.2.4
+  - fsspec = 2025.5.1
+  - h5netcdf = 1.6.3
+  - h5py = 3.16.0
+  - netCDF4 = 1.7.2
+  - requests = 2.32.4
+  - scipy = 1.16.0
+  - toolz = 1.0.0
+  - xarray = 2025.7.1
+
+# EXT.UTIL:
+  - gsw = 3.6.19
+  - pyco2sys = 1.8.3
+  - tqdm = 4.67.1
+
+# EXT.FILES:
+  - boto3 = 1.38.27
+  - kerchunk = 0.2.8
+  - numcodecs = 0.16.1
+  - s3fs = 2025.5.1
+#  - zarr = 3.0.10
+
+# EXT.PERF:
+  - dask = 2025.5.1
+  - distributed = 2025.5.1
+#  - joblib = 1.5.2
+#  - numba = 0.62.1
+  - pyarrow = 20.0.0
+
+# EXT.PLOT:
+  - IPython = 9.4.0
+#  - cartopy = 0.24.0
+  - ipykernel = 6.29.5
+  - ipywidgets = 8.1.7
+#  - matplotlib = 3.10.3
+#  - pyproj = 3.7.1
+#  - seaborn = 0.13.2
+
+# DEV:
+  - aiofiles = 24.1.0
+#  - black = 25.1.0
+  - bottleneck = 1.5.0
+  - cfgrib = 0.9.15.0
+  - cftime = 1.6.4
+#  - codespell = 2.4.1
+#  - flake8 = 7.3.0
+  - numpy = 2.3.1
+  - pandas = 2.3.1
+  - pip = 25.1.1
+#  - psutil = 6.1.0
+#  - pytest = 8.4.1
+#  - pytest-cov = 6.2.1
+#  - pytest-env = 1.1.5
+#  - pytest-localftpserver
+#  - setuptools = 80.9.0
+
+# DOCUMENTATION SPHINX/RTD:
+  - sphinx = 9.1.1
+  - nbsphinx = 0.9.8
+  - jinja2 = 3.1.6
+  - sphinx-issues = 6.0.0
+  - sphinx-llms-txt = 0.8.0
+  - sphinx_rtd_theme = 3.1.0
+  - sphinx-book-theme = 1.1.3
+#  - pydata-sphinx-theme = 0.25.0
+
+# PIP:
+  - pip:
+    - numpydoc==1.11.0
+    - readthedocs-sphinx-ext==2.2.5
+    - sphinx-autosummary-accessors==2026.10.0
+    - pydocstyle #==6.3.0
+    - sphinx-tabs==3.5.0
+    - sphinxext-rediraffe==0.3.0
+    - sphinxext-opengraph==0.13.0
+    - git+https://github.com/sphinx-contrib/googleanalytics
+    - sphinx-copybutton==0.5.2
+    - sphinx-design==0.8.0

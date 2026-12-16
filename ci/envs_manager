@@ -25,6 +25,7 @@ declare -A ENV_LIST=(
 
 ['argopy-coiled']="requirements/py3.11-coiled-free.yml"
 ['argopy-docs-rtd']="requirements/py3.11-docs-rtd.yml"
+['argopy-docs-rtd12']="requirements/py3.12-docs-rtd.yml"
 
 ['argopy-py311-all-pinned']="requirements/py3.11-all-pinned.yml"
 ['argopy-py311-all-free']="requirements/py3.11-all-free.yml"
