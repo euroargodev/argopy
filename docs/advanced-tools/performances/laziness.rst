@@ -9,7 +9,7 @@ Lazy dataset access
     As of February 2025, this feature is considered highly experimental so that there is no guarantee that it is fully functional, documentation may be broke and API can change without any deprecation warnings from one release to another. This is part of a wider effort to prepare **argopy** for evolutions of the Argo dataset in
     the cloud (cf the `ADMT working group on Argo cloud format activities <https://github.com/OneArgo/ADMT/issues/5>`_).
 
-This **argopy** feature is implemented with the ``open_dataset`` methods relying on the s3 store: :class:`stores.s3store` and
+This **argopy** feature is implemented with the ``open_dataset`` methods relying on the s3 store: :class:`stores.s3store`
 and :class:`ArgoFloat`. Since this is somehow a low-level implementation whereby users need to work with float data
 directly, it is probably targeting users with operator or expert knowledge of Argo.
 
@@ -72,7 +72,7 @@ The table below syntheses lazy support status for all possible GDAC hosts:
       - ❌
       - ❌
       - ❌
-    * - https://usgodae.org/pub/outgoing/argo
+    * - https://nrlgodae1.nrlmry.navy.mil/pub/outgoing/argo
       - ✅
       - 🛠
       - ❌
@@ -123,7 +123,7 @@ A simple way to ensure that you open the dataset lazily is to check for the sour
     ds.encoding['source'] == 'reference://'
 
 
-**argopy** kerchunk helper
+**Argopy** kerchunk helper
 ~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 Under the hood, :class:`ArgoFloat` and :class:`gdacfs` will rely on kerchunk reference data provided by a
