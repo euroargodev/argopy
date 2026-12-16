@@ -26,14 +26,14 @@ dependencies:
   - kerchunk = 0.2.8
   - numcodecs = 0.16.1
   - s3fs = 2025.5.1
-  - zarr = 3.0.10
+#  - zarr = 3.0.10
 
 # EXT.PERF:
   - dask = 2025.5.1
   - distributed = 2025.5.1
-  - joblib = 1.5.2
-  - numba = 0.62.1
-#  - pyarrow = 20.0.0
+#  - joblib = 1.5.2
+#  - numba = 0.62.1
+  - pyarrow = 20.0.0
 
 # EXT.PLOT:
   - IPython = 9.4.0
@@ -46,7 +46,7 @@ dependencies:
 
 # DEV:
   - aiofiles = 24.1.0
-  - black = 25.1.0
+#  - black = 25.1.0
   - bottleneck = 1.5.0
   - cfgrib = 0.9.15.0
   - cftime = 1.6.4
