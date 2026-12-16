@@ -2,6 +2,9 @@
 # Read the Docs configuration file
 # See https://docs.readthedocs.io/en/stable/config-file/v2.html for details
 
+# Environment variables:
+# https://docs.readthedocs.com/platform/stable/reference/environment-variables.html
+
 # Required
 version: 2
 
