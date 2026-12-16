@@ -16,6 +16,8 @@ build:
     post_checkout:
       - (git --no-pager log --pretty="tformat:%s" -1 | grep -vqF "[skip-rtd]") || exit 183
       - git fetch --unshallow || true
+      - echo $READTHEDOCS_GIT_COMMIT_HASH
+      - git fetch --force --depth 1 origin $READTHEDOCS_GIT_COMMIT_HASH
 
 conda:
   environment: ci/requirements/py3.11-docs-rtd.yml
