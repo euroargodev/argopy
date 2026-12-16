@@ -223,7 +223,8 @@ class DOIrecord:
                 summary.append("Files for core+BGC+deep:")
                 ifound = 0
                 for ii, f in enumerate(self.data["files"]):
-                    if "BGC" not in f["fragment"]["title"] and ifound < 10:
+                    title = f["fragment"].get('title', '?')
+                    if "BGC" not in title and ifound < 10:
                         summary.append(
                             "     - #%s %s"
                             % (f["id"], self._repr_file(f, with_label=True))
@@ -233,7 +234,8 @@ class DOIrecord:
                 summary.append("Files for BGC only:")
                 ifound = 0
                 for ii, f in enumerate(self.data["files"]):
-                    if "BGC" in f["fragment"]["title"] and ifound < 10:
+                    title = f["fragment"].get('title', '?')
+                    if "BGC" in title and ifound < 10:
                         summary.append(
                             "     - #%s %s"
                             % (f["id"], self._repr_file(f, with_label=True))

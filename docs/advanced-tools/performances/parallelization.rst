@@ -168,10 +168,10 @@ the list of URIs:
         print("&".join(uri.split("&")[1:-2])) # Display only the relevant URL part
 
 .. note::
-    You may notice that if you run the last command with the `argovis` fetcher, you will still have more than 5 chunks (i.e. 65). This is because `argovis` is limited to 3 months length requests. So, for this request that is 3 years long, argopy ends up with 13 chunks along time, times 5 chunks in longitude, leading to 65 chunks in total.
+    You may notice that if you run the last command with the `argovis` product fetcher, you will still have more than 5 chunks (i.e. 65). This is because the `argovis` product API is limited to 3 months length requests. So, for this request that is 3 years long, Argopy ends up with 13 chunks along time, times 5 chunks in longitude, leading to 65 chunks in total.
 
 .. warning::
-    The ``gdac`` fetcher and the ``float`` and ``profile`` access points of the ``argovis`` fetcher use a list of resources than are not chunked but fetched in parallel using a batch queue.
+    The ``gdac`` fetcher and the ``float`` and ``profile`` access points of the ``argovis`` product fetcher use a list of resources than are not chunked but fetched in parallel using a batch queue.
 
 Size of chunks: ``chunks_maxsize``
 ----------------------------------
@@ -270,7 +270,7 @@ This can go like this:
 
     %%time
     with argopy.set_options(parallel=client):
-        f = DataFetcher(src='argovis').region([-75, -70, 25, 40, 0, 1000, '2020-01-01', '2021-01-01'])
+        f = DataFetcher(product='argovis').region([-75, -70, 25, 40, 0, 1000, '2020-01-01', '2021-01-01'])
         print("%i chunks to process" % len(f.uri))
         print("\n", f)
 

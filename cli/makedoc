@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+
+python ci/resource_summary.py --system
+
+DOCDIR=docs
+BUILDDIR=$DOCDIR/_build
+#SPHINXOPTS="--jobs auto --verbose --warning-file $DOCDIR/make.log --doctree-dir $BUILDDIR/doctrees"
+SPHINXOPTS="--show-traceback --verbose --jobs 1 --fresh-env --warning-file $DOCDIR/sphinx-build.log --keep-going --doctree-dir $BUILDDIR/doctrees --define language=en"
+
+#python ci/resource_summary.py echo $SPHINXOPTS
+python ci/resource_summary.py sphinx-build $SPHINXOPTS --builder html $DOCDIR $BUILDDIR/html
+
+python - <<'PY'
+import json
+
+with open("ci/artifacts/resource_summary.json") as f:
+  data = json.load(f)
+
+print("=" * 60)
+print("SYSTEM RESOURCE USAGE")
+print("=" * 60)
+
+print(f"Duration       : {data['duration_minutes']}")
+print(f"Exit code      : {data['exit_code']}")
+
+print("\nCPU")
+print(f"  Avg          : {data['cpu']['avg_percent']} %")
+print(f"  Max          : {data['cpu']['max_percent']} %")
+
+print("\nMemory")
+print(f"  Avg used     : {data['memory']['avg_used_gb']} GB")
+print(f"  Peak used    : {data['memory']['peak_used_gb']} GB")
+print(f"  Avg usage    : {data['memory']['avg_percent']} %")
+print(f"  Max usage    : {data['memory']['max_percent']} %")
+
+print("\nSamples")
+print(f"  Collected    : {data['samples_collected']}")
+print("=" * 60)
+PY

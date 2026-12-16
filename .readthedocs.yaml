@@ -2,27 +2,30 @@
 # Read the Docs configuration file
 # See https://docs.readthedocs.io/en/stable/config-file/v2.html for details
 
+# Environment variables:
+# https://docs.readthedocs.com/platform/stable/reference/environment-variables.html
+
 # Required
 version: 2
 
-# Build PDF & ePub
-#formats:
-#  - pdf
-#  - epub
-
-
 build:
-    os: "ubuntu-22.04"
-    tools:
-        python: "mambaforge-22.9"
+  os: "ubuntu-24.04"
+  tools:
+    python: "miniconda3-3.12-24.9"
+  jobs:
+    post_checkout:
+      - (git --no-pager log --pretty="tformat:%s" -1 | grep -vqF "[skip-rtd]") || exit 183
+      - echo $READTHEDOCS_REPOSITORY_PATH
+      - echo $READTHEDOCS_GIT_CLONE_URL
+      - echo $READTHEDOCS_GIT_COMMIT_HASH
 
 conda:
-    environment: ci/requirements/py3.11-docs-rtd.yml
+  environment: ci/requirements/py3.12-docs-rtd.yml
 
 python:
-   install:
-   - method: pip
-     path: .  # This will install argopy from the branch we're building the documentation from
+  install:
+  - method: pip
+    path: .  # This will install argopy from the branch we're building the documentation from
 
 # Build documentation in the docs/ directory with Sphinx
 sphinx:

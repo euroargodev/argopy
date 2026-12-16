@@ -11,7 +11,7 @@ on:
       - 'dependabot*'
   schedule:
     - cron: "0 0 12 * *" # Monthly “At 00:00” UTC on the 12th day
-  workflow_dispatch: # allows you to trigger the workflow manually if necessary
+  workflow_dispatch: # allows to trigger the workflow manually if necessary
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -46,14 +46,13 @@ jobs:
     runs-on: ${{ matrix.os }}
     needs: [detect-ci-trigger]
     if: |
-        !cancelled()
-        || (
-            needs.detect-ci-trigger.outputs.triggered == 'true'
-        )
-        || (
-            (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
-            || contains(github.event.pull_request.labels.*.name, 'release')
-        )
+      !cancelled() &&
+      (
+        needs.detect-ci-trigger.outputs.triggered == 'true' ||
+        github.event_name == 'schedule' ||
+        github.event_name == 'workflow_dispatch' ||
+        contains(github.event.pull_request.labels.*.name, 'release')
+      )
     defaults:
       run:
         shell: bash -l {0}
