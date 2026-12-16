@@ -4,12 +4,35 @@ import numpy as np
 
 from argopy import DataFetcher as ArgoDataFetcher
 from argopy.extensions.interpolation import StandardLevels
+from argopy.tests.helpers.easyoneargo_ref import (
+    REF_TS_6902746_1,
+    REF_TS_6902746_12,
+    REF_BGC_6904241_13
+)
 from argopy.tests.helpers.utils import _importorskip, _connectskip
 from argopy.tests.helpers.mocked_http import mocked_httpserver
 
 has_gsw, requires_gsw = _importorskip("gsw")
 has_nogsw, requires_nogsw = _connectskip(not has_gsw, "that GSW module is NOT installed")
 
+
+# Tolerances for comparison with EasyOneArgoBGC product
+ATOL_BGC = {
+    "TEMP": 1e-3,
+    "PSAL": 1e-3,
+    "DOXY": 1e-3,
+    "CHLA": 1e-4,
+    "CHLA_FLUORESCENCE": 1e-4,
+    "BBP700": 1e-7,
+    "NITRATE": 1e-3,
+    "PH_IN_SITU_TOTAL": 1e-3,
+    "DOWN_IRRADIANCE380": 1e-3,
+    "DOWN_IRRADIANCE412": 1e-3,
+    "DOWN_IRRADIANCE443": 1e-3,
+    "DOWN_IRRADIANCE490": 1e-3,
+    "DOWN_IRRADIANCE555": 1e-3,
+    "DOWNWELLING_PAR": 1e-3,
+}
 
 @pytest.fixture(scope="module")
 def ds_bgc(mocked_httpserver):
@@ -38,6 +61,21 @@ def ds_bgc(mocked_httpserver):
         pytest.xfail("Cannot retrieve erddap data in standard mode")
     else:
         return data
+
+
+@pytest.fixture(scope="module")
+def ds_phy(mocked_httpserver):
+    """Float 6902746, cycles 1 and 12, phy dataset in expert mode"""
+    try:
+        return (
+            ArgoDataFetcher(src="erddap", ds="phy", mode="expert", server=mocked_httpserver)
+            .profile(6902746, [1, 12])
+            .load()
+            .data
+        )
+    except Exception as e:
+            warnings.warn("Error when fetching tests data: %s" % str(e.args))
+            pass
 
 
 class Test_StandardLevels:
@@ -107,3 +145,49 @@ def test_gsw_not_available(ds_bgc):
     """interp() needs gsw"""
     with pytest.raises(ModuleNotFoundError):
         ds_bgc["standard"].argo.interp()
+
+
+# Test the reference values from EasyOneArgoTSLite product
+@pytest.fixture(scope="module")
+def ds_phy(mocked_httpserver):
+    """Float 6902746, cycles 1 and 12, phy dataset in expert mode (request recorded in the mocked test data)"""
+    try:
+        return (
+            ArgoDataFetcher(src="erddap", ds="phy", mode="expert", server=mocked_httpserver)
+            .profile(6902746, [1, 12]) 
+            .load()
+            .data
+        )
+    except Exception as e:
+            warnings.warn("Error when fetching tests data: %s" % str(e.args))
+            pass
+
+
+@requires_gsw
+class Test_product:
+    def test_validate_against_easyoneargo_ts(self, ds_phy):
+        """Validate interp.product() against the official EasyOneArgoTSLite product (float 6902746, cycles 1 and 12, ascending)"""
+        ds = ds_phy.argo.interp.product()
+        refs = [REF_TS_6902746_1, REF_TS_6902746_12]
+        cycles = [1, 12]
+        for cycle, ref in zip(cycles, refs):
+            i_prof = np.flatnonzero((ds["CYCLE_NUMBER"] == cycle) & (ds["DIRECTION"] == "A"))[0]
+            ds_test = ds.sel(N_PROF=i_prof).sel(PRES_INTERPOLATED=ref["PRES"])
+            # Same values as the official product (rounded to 3 decimals), NaN at the same levels
+            for param in ["TEMP", "PSAL"]:
+                np.testing.assert_allclose(ds_test[param].values, ref[param], atol=1e-3)
+
+    def test_validate_against_easyoneargo_bgc(self, ds_bgc):
+        """Validate interp.product() against the official EasyOneArgoBGC product (float 6904241, cycle 13, ascending)"""
+        ds = ds_bgc["expert"].argo.interp.product()
+        ref = REF_BGC_6904241_13
+        i_prof = np.flatnonzero((ds["CYCLE_NUMBER"] == 13) & (ds["DIRECTION"] == "A"))[0]
+        ds_test = ds.sel(N_PROF=i_prof).sel(PRES_INTERPOLATED=ref["PRES"])
+        # Same values as the official product (rounded as in the product), NaN at the same levels
+        for param, atol in ATOL_BGC.items():
+            if param not in ds_test.variables:
+                continue
+            elif np.isnan(ref[param]).all():
+                assert np.isnan(ds_test[param]).all()
+            else:
+                np.testing.assert_allclose(ds_test[param].values, ref[param], atol=atol)

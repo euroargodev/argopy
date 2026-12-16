@@ -19,6 +19,23 @@ except ModuleNotFoundError:
     with_gsw = False
 
 
+# BGC parameters criteria from EasyOneArgoBGC (Wong et al. 2026) with their ADJUSTED_QC flags.
+QC_EASYONEARGO_BGC = {
+    "DOXY": [1],
+    "NITRATE": [1],
+    "PH_IN_SITU_TOTAL": [1],
+    "CHLA": [1, 5],
+    "CHLA_FLUORESCENCE": [1, 5],
+    "BBP700": [1, 5],
+    "DOWN_IRRADIANCE380": [1],
+    "DOWN_IRRADIANCE412": [1],
+    "DOWN_IRRADIANCE443": [1],
+    "DOWN_IRRADIANCE490": [1],
+    "DOWN_IRRADIANCE555": [1],
+    "DOWNWELLING_PAR": [1],
+}
+
+
 def _pres_axis(ds: xr.Dataset, da: str) -> str:
     """Pressure axis used to interpolate a variable"""
     if da.endswith("_ADJUSTED") and "PRES_ADJUSTED" in ds and not np.isnan(ds["PRES_ADJUSTED"]).all():
@@ -95,6 +112,57 @@ def _mrst_pchip_ts(this_dsp: xr.Dataset, datavars: list, keep_sa_ct: bool = Fals
 
     return ds_ts
 
+
+def _easyoneargo_ts(ds: xr.Dataset) -> xr.Dataset:
+    """Apply EasyOneArgoTS method (Wong et al., 2026)"""
+
+    # TODO - Remove profiles detected by the MinMax method
+    # TODO - Deal with the error fields... -> Looks like there is only one value per ADJUSTED profile so may be a simple way to add it
+    # See https://github.com/euroargodev/EasyOneArgo/blob/main/src/matlab/generate_easy_one_argo_core.m#L822 (and L848)
+
+    # Keep primary sampling profiles only
+    if "VERTICAL_SAMPLING_SCHEME" in ds:
+        is_primary = ds["VERTICAL_SAMPLING_SCHEME"].str.startswith("Primary sampling")
+        ds = ds.argo._where(is_primary, drop=True)
+
+    # Keep points with QC in '1', '5', '8' for position and date.
+    ds = ds.argo.filter_qc(QC_list=[1, 5, 8], QC_fields=["POSITION_QC", "TIME_QC"], mode="all")
+
+    # Data mode: 'R' -> PRES/TEMP/PSAL (+ _QC), 'A' or 'D' -> *_ADJUSTED (+ _ADJUSTED_QC, _ADJUSTED_ERROR)
+    ds = ds.argo.datamode.merge(params=["PRES", "TEMP", "PSAL"])
+
+    # Keep points where all 3 QC are '1', otherwise the whole triplet is ignored
+    ds = ds.argo.filter_qc(QC_list=[1], QC_fields=["PRES_QC", "TEMP_QC", "PSAL_QC"], mode="all")
+
+    return ds
+
+
+def _easyoneargo_bgc(ds: xr.Dataset) -> xr.Dataset:
+    """Apply EasyOneArgoBGC method (Wong et al., 2026)"""
+    bgc_params = [p for p in QC_EASYONEARGO_BGC if f"{p}_ADJUSTED" in ds]  # BGC parameters in the dataset
+
+    # TODO - Remove profiles detected by the MinMax method
+    # TODO - Deal with the error fields (check _easyoneargo_ts)
+
+    # No VERTICAL_SAMPLING_SCHEME check because BGC profiles are synthetic profiles
+
+    # Keep points with QC in '1', '5', '8' for position and date.
+    ds = ds.argo.filter_qc(QC_list=[1, 5, 8], QC_fields=["POSITION_QC", "TIME_QC"], mode="all")
+
+    # Data mode: 'R' -> PRES/TEMP/PSAL (+ _QC), 'A' or 'D' -> *_ADJUSTED (+ _ADJUSTED_QC, _ADJUSTED_ERROR)
+    ds = ds.argo.datamode.merge(params=["PRES", "TEMP", "PSAL"] + bgc_params)
+
+    # Keep points where all 3 QC for P, T, S are in '1', '2', '8'
+    ds = ds.argo.filter_qc(QC_list=[1, 2, 8], QC_fields=["PRES_QC", "TEMP_QC", "PSAL_QC"], mode="all")
+
+    # Deal with BGC parameters following specifications of Wong et al. (2026).
+    for param in bgc_params:
+        datamode_ok = ds[f"{param}_DATA_MODE"].isin(["A", "D"])
+        qc_ok = ds.argo.filter_qc(QC_list=QC_EASYONEARGO_BGC[param], QC_fields=[f"{param}_QC"], mask=True)
+        ok = datamode_ok & qc_ok
+        ds[param] = ds[param].where(ok)
+
+    return ds
 
 @dataclass(frozen=True)
 class StandardLevels:
@@ -340,6 +408,48 @@ class Interpolator(ArgoAccessorExtension):
         )
 
         return ds_out
+
+    def product(self, product_name: str = "EasyOneArgoLite", version: str = "v2.0"):
+        """Select data and interpolate measurements to standard pressure levels following product specifications.
+
+        Parameters
+        ----------
+        product_name: str, optional, default = 'EasyOneArgoLite'
+            Name of the product. Currently only 'EasyOneArgoLite' is supported (see Wong et al. (2026)).
+
+        version: str, optional, default = 'v2.0'
+            Version of the product specifications. Currently only 'v2.0' is supported.
+
+        Returns
+        -------
+        :class:`xarray.Dataset`
+
+        References
+        ---------
+        Wong Annie, Rannou Jean-Philippe, Carval Thierry, Fontaine Laure, Schmechtig Catherine, Bittig Henry (2026).
+        EasyOneArgo data product specification. Ifremer. https://doi.org/10.13155/107206.
+        """
+        if self._argo._mode != "expert":
+            raise ValueError("The 'product' method is only available in 'expert' mode. Please use DataFetcher(mode='expert').")
+        if product_name.lower() != "easyoneargolite":
+            raise ValueError(f"Invalid product name '{product_name}'. Only 'EasyOneArgoLite' is supported.")
+        if version != "v2.0":
+            raise ValueError(f"Invalid version '{version}'. Only 'v2.0' is supported.")
+
+        # Handle input data structure: selection methods (e.g. filter_qc) need a collection of points
+        if self._argo._type == "profile":
+            this_dsp = self._argo.profile2point()
+        else:
+            this_dsp = self._obj.copy(deep=True)
+
+        # Core dataset -> EasyOneArgoTS, BGC dataset -> EasyOneArgoBGC
+        data_id = self._obj.attrs.get("DATA_ID")
+        if data_id == "ARGO":
+            ds = _easyoneargo_ts(this_dsp)
+        else:  # data_id == "ARGO-BGC":
+            ds = _easyoneargo_bgc(this_dsp)
+
+        return ds.argo.interp(levels="EasyOneArgoLite")
 
     def spl(
         self,
