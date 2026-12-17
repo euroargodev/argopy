@@ -46,14 +46,13 @@ jobs:
     runs-on: ${{ matrix.os }}
     needs: [detect-ci-trigger]
     if: |
-        !cancelled()
-        || (
-            needs.detect-ci-trigger.outputs.triggered == 'true'
-        )
-        || (
-            (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
-            || contains(github.event.pull_request.labels.*.name, 'release')
-        )
+      !cancelled() &&
+      (
+        needs.detect-ci-trigger.outputs.triggered == 'true' ||
+        github.event_name == 'schedule' ||
+        github.event_name == 'workflow_dispatch' ||
+        contains(github.event.pull_request.labels.*.name, 'release')
+      )
     defaults:
       run:
         shell: bash -l {0}
