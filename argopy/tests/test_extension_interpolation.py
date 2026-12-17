@@ -7,7 +7,8 @@ from argopy.extensions.interpolation import StandardLevels
 from argopy.tests.helpers.easyoneargo_ref import (
     REF_TS_6902746_1,
     REF_TS_6902746_12,
-    REF_BGC_6904241_13
+    REF_BGC_6904241_13,
+    REF_BGC_1902370_21
 )
 from argopy.tests.helpers.utils import _importorskip, _connectskip
 from argopy.tests.helpers.mocked_http import mocked_httpserver
@@ -16,7 +17,7 @@ has_gsw, requires_gsw = _importorskip("gsw")
 has_nogsw, requires_nogsw = _connectskip(not has_gsw, "that GSW module is NOT installed")
 
 
-# Tolerances for comparison with EasyOneArgoBGC product
+# Tolerances for comparison with EasyOneArgoBGC product (super strict)
 ATOL_BGC = {
     "TEMP": 1e-3,
     "PSAL": 1e-3,
@@ -26,6 +27,24 @@ ATOL_BGC = {
     "BBP700": 1e-7,
     "NITRATE": 1e-3,
     "PH_IN_SITU_TOTAL": 1e-3,
+    "DOWN_IRRADIANCE380": 1e-3,
+    "DOWN_IRRADIANCE412": 1e-3,
+    "DOWN_IRRADIANCE443": 1e-3,
+    "DOWN_IRRADIANCE490": 1e-3,
+    "DOWN_IRRADIANCE555": 1e-3,
+    "DOWNWELLING_PAR": 1e-3,
+}
+
+# Less strict tolerance for comparison with EasyOneArgoBGC product (for DOXY, NITRATE and PH_IN_SITU_TOTAL)
+ATOL_BGC2 = {
+    "TEMP": 1e-3,
+    "PSAL": 1e-3,
+    "DOXY": 5e-01,
+    "CHLA": 1e-4,
+    "CHLA_FLUORESCENCE": 1e-4,
+    "BBP700": 1e-7,
+    "NITRATE": 5e-1,
+    "PH_IN_SITU_TOTAL": 5e-3,
     "DOWN_IRRADIANCE380": 1e-3,
     "DOWN_IRRADIANCE412": 1e-3,
     "DOWN_IRRADIANCE443": 1e-3,
@@ -76,6 +95,21 @@ def ds_phy(mocked_httpserver):
     except Exception as e:
             warnings.warn("Error when fetching tests data: %s" % str(e.args))
             pass
+
+
+@pytest.fixture(scope="module")
+def ds_bgc_not_on_mocked_httpserver():
+    """Float 1902370, cycle 21, bgc dataset in expert mode"""
+    try:
+        return (
+            ArgoDataFetcher(src="erddap", ds="bgc", mode="expert")
+            .profile(1902370, [21])
+            .load()
+            .data
+        )
+    except Exception as e:
+        warnings.warn("Error when fetching tests data: %s" % str(e.args))
+        pass
 
 
 class Test_StandardLevels:
@@ -191,3 +225,24 @@ class Test_product:
                 assert np.isnan(ds_test[param]).all()
             else:
                 np.testing.assert_allclose(ds_test[param].values, ref[param], atol=atol)
+
+    def test_validate_against_easyoneargo_bgc2(self, ds_bgc_not_on_mocked_httpserver):
+        """
+        Validate interp.product() against the official EasyOneArgoBGC product (float 1902370, cycle 21, ascending)
+        Note: Using a different tolerance (less strict)
+        """
+        ds = ds_bgc_not_on_mocked_httpserver.argo.interp.product()
+        ref = REF_BGC_1902370_21
+        i_prof = np.flatnonzero((ds["CYCLE_NUMBER"] == 21) & (ds["DIRECTION"] == "A"))[0]
+        ds_test = ds.sel(N_PROF=i_prof).sel(PRES_INTERPOLATED=ref["PRES"])
+        # Same values as the official product (rounded as in the product), NaN at the same levels
+        for param, atol in ATOL_BGC2.items():
+            if param not in ds_test.variables:
+                continue
+            elif np.isnan(ref[param]).all():
+                assert np.isnan(ds_test[param]).all()
+            else:
+                np.testing.assert_allclose(ds_test[param].values, ref[param], atol=atol)
+
+    # Haven't been able to compare CHLA_FLUORESCENCE outputs because argopy.ArgoFloat (https://argopy.readthedocs.io/en/latest/generated/argopy.ArgoFloat.html) does
+    # not provide TIME_QC hence we cannot filter the data as done in EasyOneArgoBGC product.
