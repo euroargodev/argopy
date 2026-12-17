@@ -96,6 +96,8 @@ Data Transformation
 
    Dataset.argo.point2profile
    Dataset.argo.profile2point
+   Dataset.argo.interp
+   Dataset.argo.interp.spl
    Dataset.argo.interp_std_levels
    Dataset.argo.groupby_pressure_bins
    Dataset.argo.datamode.compute
