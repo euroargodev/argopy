@@ -129,3 +129,9 @@ def test_invalid_opt_parallel(method):
 def test_opt_longitude_convention():
     with pytest.raises(ValueError):
         argopy.set_options(longitude_convention='toto')
+
+
+@pytest.mark.parametrize("value", [True, False], indirect=False)
+def test_gdac_only(value):
+    argopy.set_options(gdac_only=value)
+    assert argopy.ArgoFloat._online != value

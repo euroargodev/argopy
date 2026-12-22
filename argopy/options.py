@@ -12,6 +12,8 @@ import fsspec
 import importlib
 from dataclasses import dataclass
 
+import argopy
+
 try:
     import distributed
 
@@ -53,6 +55,7 @@ PARALLEL_DEFAULT_METHOD = "parallel_default_method"
 LON = "longitude_convention"
 NVS = "nvs"
 IGNORE_AWS_CREDS = "ignore_aws_credentials"
+FORCE_GDAC = "gdac_only"
 
 # Define the list of available options and default values:
 OPTIONS = {
@@ -75,6 +78,7 @@ OPTIONS = {
     LON: "180",
     NVS: "https://vocab.nerc.ac.uk",
     IGNORE_AWS_CREDS: False,
+    FORCE_GDAC: False,
 }
 DEFAULT = OPTIONS.copy()
 
@@ -171,6 +175,7 @@ _VALIDATORS = {
     LON: lambda x: x in ["180", "360"],
     NVS: lambda x: (isinstance(x, str) and x.startswith("http")) or x is None,
     IGNORE_AWS_CREDS: lambda x: isinstance(x, bool),
+    FORCE_GDAC: lambda x: isinstance(x, bool),
 }
 
 
@@ -269,6 +274,9 @@ class set_options:
     nvs: str, default: 'https://vocab.nerc.ac.uk/collection'
         URL to use for the NVS Argo reference vocabulary server.
 
+    gdac_only: bool, default: False
+        Force Argopy to use only GDAC data (no third-party API like fleetmonitoring) with: :class:`ArgoFloat`.
+
     Other Parameters
     ----------------
     server: : str, default: None
@@ -318,6 +326,12 @@ class set_options:
 
     def _apply_update(self, options_dict):
         OPTIONS.update(options_dict)
+
+        if FORCE_GDAC in options_dict:
+            from argopy.stores.float.argo_float import _load_implementation
+            impl : str = 'offline' if options_dict[FORCE_GDAC] else 'online'
+            argopy.ArgoFloat = _load_implementation(impl)
+            log.info(f"Using {impl.upper()} Argo Float implementation")
 
     def __enter__(self):
         return
