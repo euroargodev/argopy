@@ -19,6 +19,7 @@ from argopy.stores.float.implementations.offline.float import (
 from argopy.stores.float.implementations.online.float import (
     FloatStore as ArgoFloatOnline,
 )
+from argopy.stores.float.argo_float import _load_implementation
 
 from argopy.tests.helpers.mocked_http import mocked_httpserver
 from argopy.tests.helpers.utils import patch_ftp, has_connection, has_s3
@@ -491,3 +492,12 @@ class Test_FloatStore_Spec:
     #         assert isinstance(af[1, dataset], xr.Dataset)
     #         assert all([isinstance(ds, xr.Dataset) for ds in af[1:3, dataset]])
     #         assert all([isinstance(ds, xr.Dataset) for ds in af[1:5:2, dataset]])
+
+
+@pytest.mark.parametrize("impl", ['online', 'offline'], indirect=False)
+def test_ChoseImplementation(impl):
+    af = _load_implementation(impl)
+    if impl == 'online':
+        assert af._online == True
+    if impl == 'offline':
+        assert af._online == False
