@@ -74,6 +74,8 @@ def pre_process_multiprof(
 
     if pre_filter_points:
         ds = filter_points(ds, access_point=access_point, **access_point_opts)
+    elif access_point == "BOX":
+        ds = filter_pressure(ds, access_point_opts["BOX"])
 
     return ds
 
@@ -119,3 +121,9 @@ def filter_points(ds: xr.Dataset, access_point: str = None, **kwargs) -> xr.Data
 
     ds = ds.assign_coords({dim: np.arange(0, len(ds[dim]))})
     return ds
+
+
+def filter_pressure(ds: xr.Dataset, BOX: list) -> xr.Dataset:
+    """Keep only points within the pressure range of a BOX request"""
+    in_range = (ds["PRES"] >= BOX[4]) & (ds["PRES"] < BOX[5])
+    return ds.where(in_range, drop=True)

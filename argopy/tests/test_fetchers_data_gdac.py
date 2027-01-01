@@ -279,3 +279,15 @@ class TestBackend:
             {"src": self.src, "gdac": self._patch_gdac(HOSTS[0]), "N_RECORDS": 100}, ap
         ).fetcher
         assert is_list_of_strings(f.uri_mono2multi(f.uri))
+
+
+@pytest.mark.parametrize("pres_min, pres_max", [(0, 100), (500, 1000)])
+def test_region_returns_only_requested_pressures(pres_min, pres_max):
+    gdac = argopy.tutorial.open_dataset("gdac")[0]
+    box = [-20, -16, 0, 1, pres_min, pres_max]
+
+    ds = ArgoDataFetcher(src="gdac", gdac=gdac).region(box).to_xarray()
+
+    assert ds["N_POINTS"].size > 0
+    assert ds["PRES"].min() >= pres_min
+    assert ds["PRES"].max() < pres_max
